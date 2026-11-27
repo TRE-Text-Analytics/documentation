@@ -1,0 +1,21 @@
+# Before you start
+
+The flows were exported from NiFi **2.7.2** running in the CogStack NiFi container (`cogstack-nifi`). Import them into the same NiFi version. A different 2.x version usually works, but the standard processors may show version warnings until you change them.
+
+- [ ] **These hostnames resolve from the NiFi container:**
+  - `samples-db:5432` (Postgres, database `mimic`: flow 1 reads it, flows 4 and 5 write to it)
+  - `elasticsearch-1:9200` and `elasticsearch-2:9200` (OpenSearch, HTTPS)
+  - `ocr-service:8090` (Tika OCR, flow 1)
+  - `cogstack-medcat-service-production:5000` (MedCAT, flow 2)
+- [ ] **The OpenSearch certificates are at the same path inside the container:** `/security/certificates/elastic/opensearch/elasticsearch/elasticsearch-1/`. That folder holds `elasticsearch-1-keystore.jks` and `elasticsearch-1-truststore.key` (a JKS file despite its name). You'll also need the keystore, key and truststore passwords.
+- [ ] **Credentials are to hand:** Postgres user `test`, OpenSearch user `admin`, and their passwords. Flow definitions never contain passwords.
+- [ ] **The OMOP staging DB has been initialised.** Its initialisation scripts create `note_nlp`, `note_nlp_relationship` and `note_nlp_relationship_part` in `omop_temp`, with `note_nlp_concept_id` and `note_nlp_source_concept_id` as `bigint`. They also create the index the loaders use for their duplicate check:
+
+  ```sql
+  CREATE INDEX IF NOT EXISTS note_nlp_note_system_idx ON omop_temp.note_nlp (note_id, nlp_system);
+  ```
+
+  If your database was initialised before the index was added to the scripts, run the statement once by hand. It's safe to re-run (`IF NOT EXISTS`).
+
+- [ ] **`mimiciv_note.discharge_binary` exists and holds complete documents.** Create it with `discharge_binary.sql` (or include that file in the databank's schema scripts), then fill it with `generate_mimic_iv_binary_samples.ipynb`: set `MODE = "new_sample"` and run all cells. The notebook writes each note as a multi-page PDF or a DOCX.
+- [ ] **Python 3.11 is in the container**, which the CogStack image provides. The NumPy pin in `WeightBmiMedspacy` assumes 3.11.

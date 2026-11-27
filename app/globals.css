@@ -1,0 +1,272 @@
+/* TRExt branding on top of the Nextra docs theme.
+   Colours match the main site (assets/css/style.css). */
+:root {
+  --trext-navy: #282832;
+  --trext-blue: #4866fa;
+  --trext-blue-dark: #3a52c8;
+  --trext-amber: #ffce64;
+  --trext-grey-light: #f5f5f7;
+  --trext-grey-mid: #dddde3;
+  --trext-grey-text: #5a5a72;
+}
+
+body,
+.nextra-search input {
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+}
+
+/* ---------- Navbar ---------- */
+.trext-logo {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+.trext-logo__img {
+  height: 34px;
+  width: auto;
+}
+.trext-logo__img--dark {
+  display: none;
+}
+html.dark .trext-logo__img--light {
+  display: none;
+}
+html.dark .trext-logo__img--dark {
+  display: block;
+}
+.trext-logo__label {
+  font-weight: 600;
+  font-size: 0.95rem;
+  color: var(--trext-grey-text);
+  border-left: 1px solid var(--trext-grey-mid);
+  padding-left: 0.6rem;
+}
+html.dark .trext-logo__label {
+  color: #b0b0c0;
+  border-color: #3a3a48;
+}
+.trext-nav-link {
+  font-size: 0.875rem;
+  font-weight: 500;
+  white-space: nowrap;
+  color: var(--trext-grey-text);
+}
+.trext-nav-link:hover {
+  color: var(--trext-blue);
+}
+html.dark .trext-nav-link {
+  color: #b0b0c0;
+}
+@media (max-width: 767px) {
+  .trext-logo__label {
+    display: none;
+  }
+}
+
+/* ---------- Footer: navy band like the main site ---------- */
+footer:has(.trext-footer) {
+  background: var(--trext-navy) !important;
+  color: #fff;
+}
+footer:has(.trext-footer) > div {
+  padding-top: 2.5rem;
+  padding-bottom: 2.5rem;
+}
+.trext-footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 2rem;
+  width: 100%;
+}
+.trext-footer__logo {
+  height: 40px;
+  width: auto;
+  margin-bottom: 0.75rem;
+}
+.trext-footer p {
+  color: rgba(255, 255, 255, 0.7);
+  font-size: 0.85rem;
+  margin: 0;
+}
+.trext-footer nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.5rem;
+  align-items: flex-start;
+}
+.trext-footer a {
+  color: #fff;
+  font-size: 0.9rem;
+}
+.trext-footer a:hover {
+  color: var(--trext-amber);
+}
+
+/* ---------- Landing page ---------- */
+.trext-hero {
+  margin-top: 1.5rem;
+  padding: 2.25rem 2rem;
+  border-radius: 12px;
+  background: var(--trext-navy);
+  color: #fff;
+  position: relative;
+  overflow: hidden;
+}
+.trext-hero::after {
+  content: '';
+  position: absolute;
+  right: -60px;
+  top: -60px;
+  width: 220px;
+  height: 220px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(72, 102, 250, 0.55), rgba(72, 102, 250, 0) 70%);
+}
+.trext-hero > * {
+  position: relative;
+  z-index: 1;
+}
+.trext-hero__label {
+  display: inline-block;
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--trext-amber);
+  margin-bottom: 0.5rem;
+}
+.trext-hero h1 {
+  color: #fff;
+  font-size: 2rem;
+  font-weight: 700;
+  line-height: 1.2;
+  margin: 0 0 0.75rem;
+}
+.trext-hero p {
+  color: #c7c7d4;
+  font-size: 1.05rem;
+  max-width: 40rem;
+  margin: 0;
+}
+.trext-hero__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 1.5rem;
+  position: relative;
+  z-index: 1;
+}
+.trext-btn {
+  display: inline-block;
+  padding: 0.55rem 1.1rem;
+  border-radius: 6px;
+  font-weight: 600;
+  font-size: 0.9rem;
+  text-decoration: none !important;
+  transition: background 0.2s, color 0.2s;
+}
+.trext-btn--primary {
+  background: var(--trext-blue);
+  color: #fff !important;
+}
+.trext-btn--primary:hover {
+  background: var(--trext-blue-dark);
+}
+.trext-btn--ghost {
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  color: #fff !important;
+}
+.trext-btn--ghost:hover {
+  border-color: var(--trext-amber);
+  color: var(--trext-amber) !important;
+}
+
+/* Pipeline stage strip */
+.trext-stages {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 0.75rem;
+  margin-top: 1.25rem;
+  counter-reset: stage;
+}
+.trext-stage {
+  display: block;
+  position: relative;
+  padding: 0.9rem 1rem 1rem;
+  border: 1px solid var(--trext-grey-mid);
+  border-top: 3px solid var(--trext-blue);
+  border-radius: 8px;
+  text-decoration: none !important;
+  color: inherit;
+  transition: box-shadow 0.2s, transform 0.2s;
+  counter-increment: stage;
+}
+.trext-stage::before {
+  content: counter(stage);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 50%;
+  background: var(--trext-amber);
+  color: var(--trext-navy);
+  font-size: 0.75rem;
+  font-weight: 700;
+  margin-bottom: 0.5rem;
+}
+.trext-stage:hover {
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08);
+  transform: translateY(-2px);
+}
+.trext-stage strong {
+  display: block;
+  font-size: 0.95rem;
+  margin-bottom: 0.25rem;
+}
+.trext-stage span {
+  display: block;
+  font-size: 0.82rem;
+  line-height: 1.45;
+  color: var(--trext-grey-text);
+}
+html.dark .trext-stage {
+  border-color: #3a3a48;
+  border-top-color: var(--trext-blue);
+}
+html.dark .trext-stage span {
+  color: #a8a8b8;
+}
+
+/* Figures: give diagrams a light frame so white PNGs sit well in dark mode */
+article img {
+  border-radius: 8px;
+}
+html.dark article p > img,
+html.dark article a > img {
+  background: #fff;
+  padding: 6px;
+}
+/* Italic line directly after an image is its caption */
+article p:has(> img) + p > em:only-child {
+  display: block;
+  font-size: 0.85rem;
+  color: var(--trext-grey-text);
+  margin-top: -0.75rem;
+}
+
+@media (max-width: 640px) {
+  .trext-hero {
+    padding: 1.5rem 1.25rem;
+  }
+  .trext-hero h1 {
+    font-size: 1.5rem;
+  }
+  .trext-hero p {
+    font-size: 0.95rem;
+  }
+  .trext-nav-link {
+    display: none;
+  }
+}

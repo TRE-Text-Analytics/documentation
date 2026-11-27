@@ -1,0 +1,34 @@
+---
+title: Federated analysis with 5-Safes TES
+description: Give approved researchers federated query access to the TRExt OMOP CDM using 5-Safes TES.
+---
+
+import { Callout } from 'nextra/components'
+
+# Federated analysis with 5-Safes TES
+
+TRExt uses [5-Safes TES](https://docs.federated-analytics.ac.uk/introduction) to query the
+resulting OMOP CDM across institutions. TES stands for Task Execution Service: researchers submit
+analysis tasks, which run inside the TRE against the OMOP CDM. Only approved outputs leave through
+egress checks, and patient-level data stays in the TRE.
+
+## Components
+
+5-Safes TES has two layers. The [architecture diagram](/architecture#full-architecture-diagram)
+shows both:
+
+- **Submission layer**, outside the TRE: the user portal, authentication, the REST API (GA4GH TES)
+  and the job router, which sends tasks to each TRE.
+- **TRE layer**, inside the TRE: fetches approved workflows, runs them with the TES executor
+  against the OMOP database, and handles egress review of the results.
+
+## Installation
+
+Install 5-Safes TES by following the
+[official documentation](https://docs.federated-analytics.ac.uk/introduction). Point the TRE
+layer's executor at the OMOP CDM database you built in the earlier stages.
+
+<Callout type="info">
+  TRExt installed 5-Safes TES by following the standard documentation linked above. Ask the
+  5-Safes TES team about deployment questions specific to your TRE.
+</Callout>

@@ -1,0 +1,78 @@
+---
+title: Architecture
+description: How the TRExt components connect inside the Trusted Research Environment, and the data stores each stage uses.
+---
+
+import { Callout } from 'nextra/components'
+
+# Architecture
+
+TRExt is a chain of separate open-source tools. Each stage reads from one data store and writes to
+the next, so you can deploy, test and rerun the stages one at a time. Everything below the
+submission layer runs inside the TRE's secure data area.
+
+## Data flow
+
+```mermaid
+flowchart TB
+  SRC[("Source EHR DB<br/>free-text notes + PDF/DOCX")]
+  NLP["<b>1 · NLP extraction</b><br/>CogStack NiFi · OCR · MedCAT · medspaCy"]
+  STG[("omop_temp<br/>note_nlp staging")]
+  CAR["<b>2a · Carrot</b><br/>WhiteRabbit → Mapper → Transform"]
+  PY["<b>2b · Python ETL</b><br/>SNOMED-coded NLP entities"]
+  OMOP[("OMOP CDM v5.4")]
+  APP["<b>3 · OMOP Appender</b><br/>structured MIMIC-IV OMOP"]
+  TES["<b>4 · 5-Safes TES</b><br/>federated analysis"]
+  UNI["<b>5 · Unison</b><br/>CDISC SDTM views / tables"]
+
+  SRC --> NLP --> STG --> PY --> OMOP
+  SRC -- demographics --> CAR --> OMOP
+  APP --> OMOP
+  OMOP --> TES
+  OMOP --> UNI
+```
+
+1. **NLP extraction.** Discharge notes, both free text and scanned PDF/DOCX documents run through
+   OCR, are indexed in OpenSearch. MedCAT recognises clinical concepts (atomic entities), and a
+   medspaCy pipeline extracts weight, height and BMI measurements (compound entities). Apache NiFi
+   flows load both into the OMOP `note_nlp` staging tables.
+   See [NLP pipeline](/nlp-pipeline).
+2. **Standardisation.** The pipeline asks one question of each entity: is it already linked to an
+   OMOP vocabulary?
+   - **No:** structured patient demographics go through WhiteRabbit and Carrot, which map their
+     values to OMOP concepts. See [Carrot ETL](/etl/carrot).
+   - **Yes:** NLP entities already carry SNOMED CT codes, so the Python ETL loads them straight
+     into the OMOP CDM. See [Python ETL](/etl/python-etl).
+3. **Appending.** The OMOP Appender merges records from another OMOP database, such as the
+   structured MIMIC-IV OMOP build, matching patients on `person_source_value`.
+   See [Appending OMOP data](/omop-appender).
+4. **Analysis.** 5-Safes TES gives approved researchers federated query access to the combined
+   OMOP CDM. See [Federated analysis](/federated-analysis).
+5. **Clinical trial views.** Unison maps the OMOP CDM to CDISC SDTM, as virtual views or as
+   materialised tables. See [CDISC SDTM virtualisation](/cdisc-sdtm).
+
+## Full architecture diagram
+
+The diagram below shows the whole design, including the 5-Safes TES submission and TRE layers.
+
+![TRExt architecture: secure data area, data preparation and 5-Safes TES layers](/images/site/architecture-diagram.png)
+
+_Click the diagram to zoom in._
+
+## Data stores
+
+| Store | Technology | Written by | Read by |
+| --- | --- | --- | --- |
+| Source EHR DB (`mimic` database: `mimiciv_note.discharge`, `mimiciv_note.discharge_binary`) | PostgreSQL | Your source data load | NiFi flow 1, WhiteRabbit, OMOP Appender |
+| `discharge_summaries` | OpenSearch index | Flow 1 | Flows 2 and 3 |
+| `trext_medcat_annotations` | OpenSearch index | Flow 2 | Flow 5 |
+| `anthropometrics_bmi_medspacy` | OpenSearch index | Flow 3 | Flow 4 |
+| `omop_temp` (`note_nlp`, `note_nlp_relationship`, `note_nlp_relationship_part`) | PostgreSQL schema | Flows 4 and 5 | Python ETL |
+| OMOP CDM v5.4 | PostgreSQL | Carrot Transform output, Python ETL, OMOP Appender | 5-Safes TES, Unison |
+| SDTM schema (DM, AE, MH, PR, SC, BS, TS, LB, VS) | PostgreSQL schema | Unison agent | Pinnacle 21 validation, downstream users |
+
+<Callout type="info">
+  `note_nlp_relationship` and `note_nlp_relationship_part` are TRExt extensions to OMOP. They
+  group the `note_nlp` rows that make up a compound entity, such as a concept, its value and its
+  unit. See [Atomic and compound NLP entities](/nlp-pipeline#atomic-and-compound-nlp-entities).
+</Callout>

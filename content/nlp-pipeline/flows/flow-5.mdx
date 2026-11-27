@@ -1,0 +1,39 @@
+# Flow 5: Load mental health mentions to OMOP
+
+This flow is the **atomic entity** path. It streams MedCAT annotations from OpenSearch and writes one `note_nlp` row per mental health mention, with no relationship rows. It keeps only the CUIs listed in `cui_filter.txt`. `note_nlp.note_id` is set to the annotation's `hadm_id`.
+
+![Flow 5 processor chain](/images/nlp/flow5.png)
+
+On the canvas after import, before any services are enabled:
+
+![Flow 5 on the NiFi canvas](/images/nlp/canvas-flow5.png)
+
+_Drawn from the processor positions and connections in the flow definition. Illustration, not a screenshot._
+
+1. **ConsumeElasticsearch** reads index `trext_medcat_annotations`, with Range Query Field `timestamp` (ascending) and Additional Filters `[{"range": {"timestamp": {"lt": "now-2m"}}}]`, which skips annotations less than 2 minutes old. It reads pages of **2,000** using scroll pagination, one FlowFile per page, and runs every 30 seconds on the primary node.
+2. **MedcatNoteNlpLoader 1.3.0** is configured as follows:
+   - Target Schema `omop_temp`, NLP System `MedCAT-v2-Snomed2025-MIMIC_IV`.
+   - Note Lookup Table `mimiciv_note.discharge`. Version 1.3.0 takes `hadm_id` from the annotation itself, which every annotation from the current flow 2 has. It only looks up `note_id` (or the older `id`) in this table for annotations without one, such as those indexed when flow 2 still read from Postgres. Annotations it can't map are skipped and counted in the `medcat.skipped_unmapped_hadm_id` attribute.
+   - CUI Filter Mode `File`, with CUI Filter File `/opt/nifi/user_scripts/cui_filter.txt`. This is the only place the CUI filter is set.
+   - The default Meta-annotation Rules, Default term_exists `Y`, and Skip Duplicates `true`.
+
+![MedcatNoteNlpLoader properties in flow 5](/images/nlp/ui-flow5-loader-properties.png)
+
+_MedcatNoteNlpLoader properties in flow 5. Illustration, not a screenshot._
+
+![How MedcatNoteNlpLoader turns an annotation into a note_nlp row](/images/nlp/diagram-medcat-mapping.png)
+
+**Before starting:**
+
+- [ ] **Enter the Database Password** on MedcatNoteNlpLoader.
+- [ ] **Check the loader is version 1.3.0.** Version 1.2.0 looks annotations up by `id`, which annotations from the current flow 2 don't have, so it skips them all. If the processor shows 1.2.0, install `medcat_omop_note_nlp_loader.py` 1.3.0, restart NiFi, then right-click → **Change Version**.
+- [ ] **Confirm `cui_filter.txt` is in the container.** If it's missing, the loader won't start; it reports a file-not-found error rather than loading everything.
+- [ ] **Widen the delay while flow 2 works through its backlog.** Annotations are timestamped when MedCAT processes them, but during a backlog they can wait in flow 2's queues for more than 2 minutes before being indexed. Any annotation indexed after this flow has passed its timestamp is missed. During the first load, use for example `now-30m`, or start this flow only after flow 2 has finished.
+- [ ] **After the first run, check `medcat.skipped_unmapped_hadm_id` is 0** on the loader's output FlowFiles (List Queue → a FlowFile → Attributes).
+- [ ] **Check the model's Status values** against the Meta-annotation Rules. The `medcat.unmapped_meta_values` attribute on the loader's output lists any value that has no rule.
+
+**To change the CUI list later:**
+
+1. Update `cui_filter.txt` in the container.
+2. Stop and start the loader, so it rereads the file.
+3. If you added CUIs, stop ConsumeElasticsearch, **View State → Clear State**, and start it again. This re-streams older annotations, and Skip Duplicates prevents duplicate rows.

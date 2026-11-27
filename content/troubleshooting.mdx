@@ -1,0 +1,88 @@
+---
+title: Troubleshooting
+description: Fixes for common problems when deploying and running the TRExt NiFi flows.
+---
+
+import { Callout } from 'nextra/components'
+
+# Troubleshooting
+
+The most common problems, and how to fix them. Each links to the full explanation.
+
+## A Python processor shows as missing or ghosted
+
+Either its `.py` file isn't installed, or the installed file declares a different version from the
+one the flow expects.
+
+1. Check the file is in `/opt/nifi/nifi-current/python_extensions/` and readable by the NiFi user.
+2. Restart NiFi so it discovers the processor.
+3. Right-click the processor → **Change Version**, and pick the installed version.
+
+Keep exactly one file per processor class. If two files define the same class, NiFi lists the
+processor twice. See [Versions must match](/nlp-pipeline/install-files#versions-must-match).
+
+## Processors show yellow warnings after import
+
+Flow definitions never contain passwords. Re-enter the SSL Context Service, Elasticsearch client,
+DBCP pool and loader passwords, then enable the services (SSL Context first). See
+[Import and configure the flows](/nlp-pipeline/import-flows).
+
+## OpenSearch drops connections (`Connection reset`)
+
+The bulk requests are too large for the OpenSearch heap.
+
+- Lower **Batch Size** on the PutElasticsearch processor, and run it as a single task.
+- Check heap use with `_cat/nodes?v&h=name,heap.percent,heap.max`.
+- Replay the failure funnel by connecting it to UpdateRecord, so replayed documents get a new
+  `indexed_at`. Documents are written by `note_id`, so replays never create duplicates.
+
+See [Flow 1](/nlp-pipeline/flows/flow-1).
+
+## A processor stopped and a funnel is full
+
+Failure funnels have back pressure of 10,000 FlowFiles by default. When a funnel's queue is full,
+the processor feeding it stops. Inspect or replay the FlowFiles, then right-click the connection →
+**Empty Queue**.
+
+## Flow 2 times out calling MedCAT
+
+If InvokeHTTP keeps timing out after 600 seconds, lower **Size** on flow 2's ConsumeElasticsearch,
+for example to 500. Also check that all three CogStack processors use `note_id` as the document ID
+field, not `id`. See [Flow 2](/nlp-pipeline/flows/flow-2).
+
+## Flow 5 skips annotations (`medcat.skipped_unmapped_hadm_id` > 0)
+
+- Check the loader is **MedcatNoteNlpLoader 1.3.0**. Version 1.2.0 looks annotations up by `id`,
+  which the current flow 2 doesn't write, so it skips every annotation.
+- Annotations indexed before flow 2 read from OpenSearch may have no `hadm_id`. The loader looks
+  these up in `mimiciv_note.discharge`.
+
+See [Flow 5](/nlp-pipeline/flows/flow-5).
+
+## Flow 5 misses annotations during the first load
+
+During a backlog, annotations can wait in flow 2's queues for longer than flow 5's 2-minute delay.
+While flow 2 works through its backlog, widen the delay in Additional Filters (for example to
+`now-30m`), or start flow 5 only after flow 2 has finished.
+
+## Flow 4 loads duplicate rows after a reload
+
+Set **Replace Existing Rows** to `true` on OmopNoteNlpLoader before clearing ConsumeElasticsearch's
+state. With `false`, every row is written a second time. See [Flow 4](/nlp-pipeline/flows/flow-4).
+
+## Rebuilt binary documents aren't re-read
+
+After `generate_mimic_iv_binary_samples.ipynb` rewrites `discharge_binary`, the rows keep their
+`charttime`. Stop **GenerateTableFetch - MIMIC Notes**, use **View State → Clear State**, and
+start it again.
+
+## Files disappear when the NiFi container is recreated
+
+Files copied with `docker cp` into a folder that isn't mounted from the host are lost when the
+container is rebuilt. Copy them into the host folder that is mounted instead. See
+[Install the external files](/nlp-pipeline/install-files).
+
+<Callout type="info">
+  Problem not listed? [Open an issue](https://github.com/TRE-Text-Analytics/documentation/issues/new)
+  or [contact the team](https://tre-text-analytics.github.io/contact.html).
+</Callout>

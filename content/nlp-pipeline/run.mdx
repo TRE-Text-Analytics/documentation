@@ -1,0 +1,74 @@
+---
+title: Run the pipeline
+description: Start the five TRExt NiFi flows in order, test on a small set of patients, and keep them running.
+---
+
+import { Callout, Steps } from 'nextra/components'
+
+# Run the pipeline
+
+Start the flows in dependency order. Each flow needs data in the index that the flow before it
+writes.
+
+<Steps>
+
+### Start flow 1
+
+Start both subgroups of [flow 1](/nlp-pipeline/flows/flow-1), and wait until
+`discharge_summaries` has data:
+
+```bash
+curl -k -u admin:<password> https://elasticsearch-1:9200/discharge_summaries/_count
+```
+
+### Test flows 2 and 3 on a few patients
+
+On the ConsumeElasticsearch processor of [flow 2](/nlp-pipeline/flows/flow-2) and
+[flow 3](/nlp-pipeline/flows/flow-3), set **Additional Filters** to read about 0.1% of patients:
+
+```json
+[{"range": {"indexed_at": {"lt": "now-5m"}}}, {"range": {"subject_id": {"lt": 10010000}}}]
+```
+
+Start both flows, then check the results in `trext_medcat_annotations` and
+`anthropometrics_bmi_medspacy`.
+
+### Run flows 2 and 3 in full
+
+Set Additional Filters back to the `indexed_at` filter alone:
+
+```json
+[{"range": {"indexed_at": {"lt": "now-5m"}}}]
+```
+
+Then clear the processor's state (**View State → Clear State**) and start it again.
+
+### Start flows 4 and 5
+
+- Start [flow 4](/nlp-pipeline/flows/flow-4) once flow 3 has finished its first full pass.
+- Start [flow 5](/nlp-pipeline/flows/flow-5) once flow 2 has indexed annotations. After its first
+  run, check that the loader's `medcat.skipped_unmapped_hadm_id` attribute is `0`.
+
+</Steps>
+
+## Keeping the flows running
+
+**Incremental reads.** Each flow's first processor keeps a checkpoint, and reads only new data on
+each run. To read everything again, stop that processor, right-click → **View State → Clear
+State**, and start it again.
+
+**Flow 5's CUI filter.** Flow 5 sets `note_nlp.note_id` to the annotation's `hadm_id`, and loads only
+the CUIs listed in `cui_filter.txt` (MedcatNoteNlpLoader's CUI Filter Mode = `File`). It keeps
+negated mentions, with `term_exists = N`. To change the CUI list:
+
+1. Edit the file.
+2. Stop and start the loader.
+3. Clear ConsumeElasticsearch's state so it reads older annotations again.
+
+**Failure funnels.** Failed FlowFiles wait in funnels that have no outgoing connection. Check them
+regularly, and empty the queue once you've dealt with them. A full funnel queue applies back
+pressure and stops the processor that feeds it.
+
+<Callout type="info">
+  Once the staging tables are populated, continue with the [ETL to OMOP CDM](/etl) stage.
+</Callout>

@@ -1,0 +1,72 @@
+---
+title: Quick reference
+description: Default ports, hostnames, OpenSearch indexes, custom processor versions and file locations for the TRExt pipeline.
+---
+
+# Quick reference
+
+Lookup tables for when the pipeline is already set up. The relevant setup page has the detail for
+each value.
+
+## Services
+
+| Service | From the host | From inside Docker |
+| --- | --- | --- |
+| NiFi UI | `https://<host>:8443` (default login `admin` / `cogstackNiFi`) | — |
+| Tika OCR | `http://<host>:8090/api/process` | `http://ocr-service:8090/api/process` |
+| MedCAT | `https://<host>:5555` | `http://cogstack-medcat-service-production:5000` (as used by flow 2) |
+| Databank Postgres | `<host>:5558` | `cogstack-databank-db:5432` |
+| Source / staging Postgres (as used by the flows) | — | `samples-db:5432`, database `mimic`, user `test` |
+| OpenSearch | — | `https://elasticsearch-1:9200`, `https://elasticsearch-2:9200`, user `admin` |
+
+## Data stores
+
+| Name | Type | Written by | Read by |
+| --- | --- | --- | --- |
+| `mimiciv_note.discharge` | Postgres table | — | Flow 1 |
+| `mimiciv_note.discharge_binary` | Postgres table | `generate_mimic_iv_binary_samples.ipynb` | Flow 1 |
+| `discharge_summaries` | OpenSearch index | Flow 1 | Flows 2, 3 |
+| `trext_medcat_annotations` | OpenSearch index | Flow 2 | Flow 5 |
+| `anthropometrics_bmi_medspacy` | OpenSearch index | Flow 3 | Flow 4 |
+| `omop_temp.note_nlp` | Postgres table | Flows 4, 5 | Python ETL |
+| `omop_temp.note_nlp_relationship`, `omop_temp.note_nlp_relationship_part` | Postgres tables | Flow 4 | Python ETL |
+
+## Custom processors
+
+| Processor (class name) | Version | File | Flow |
+| --- | --- | --- | --- |
+| `CogStackPrepareRecordForNlp` | 0.0.1 | Ships with the CogStack NiFi image | 2 |
+| `CogStackParseCogStackServiceResult` | 0.0.1 | Ships with the CogStack NiFi image | 2 |
+| `WeightBmiMedspacy` | 1.0.3 | `weight_and_bmi_medspacy_extraction.py` | 3 |
+| `OmopNoteNlpLoader` | 1.0.3 | `omop_note_nlp_loader.py` | 4 |
+| `MedcatNoteNlpLoader` | 1.3.0 | `medcat_omop_note_nlp_loader.py` | 5 |
+
+## File locations in the NiFi container
+
+| Path | Contents |
+| --- | --- |
+| `/opt/nifi/nifi-current/python_extensions/` | Custom Python processors |
+| `/opt/nifi/user_scripts/` | Groovy scripts (flow 1), `cui_filter.txt` (flow 5) |
+| `/opt/nifi/user_schemas/` | `document-mimic.avsc` (flow 1) |
+| `/opt/nifi/drivers/` | `postgresql-42.7.7.jar` (flow 1) |
+| `/opt/nifi/user_scripts/extensions/<Processor>/<version>/` | Python dependencies NiFi installs for each processor |
+| `/security/certificates/elastic/opensearch/elasticsearch/elasticsearch-1/` | OpenSearch keystore and truststore |
+| `/opt/nifi/nifi-current/logs/nifi-app.log` | NiFi application log |
+
+## Useful commands
+
+```bash
+# Count documents in an index
+curl -k -u admin:<password> https://elasticsearch-1:9200/discharge_summaries/_count
+
+# Follow the NiFi log
+docker exec cogstack-nifi tail -f /opt/nifi/nifi-current/logs/nifi-app.log
+
+# See which NiFi folders are mounted from the host
+docker inspect cogstack-nifi --format '{{range .Mounts}}{{.Source}} -> {{.Destination}}{{"\n"}}{{end}}'
+```
+
+```sql
+-- NLP rows loaded, by system
+SELECT nlp_system, count(*) FROM omop_temp.note_nlp GROUP BY 1;
+```

@@ -1,0 +1,27 @@
+---
+title: Flow reference
+description: Processor-by-processor reference for the five TRExt NiFi flows.
+---
+
+import { Cards } from 'nextra/components'
+
+# Flow reference
+
+These pages describe every processor in each flow, its settings, and what to check before starting
+it. Each page also shows the flow's processor chain and its layout on the NiFi canvas.
+
+| # | Flow (process group name) | Reads | Writes |
+| --- | --- | --- | --- |
+| [1](/nlp-pipeline/flows/flow-1) | Ingest binary docs to OpenSearch | `mimiciv_note.discharge_binary`, `mimiciv_note.discharge` | `discharge_summaries` |
+| [2](/nlp-pipeline/flows/flow-2) | Ingest annotations to OpenSearch - Refined | `discharge_summaries` | `trext_medcat_annotations` |
+| [3](/nlp-pipeline/flows/flow-3) | Extract Anthropometrics | `discharge_summaries` | `anthropometrics_bmi_medspacy` |
+| [4](/nlp-pipeline/flows/flow-4) | Load anthropometrics to OMOP staging DB | `anthropometrics_bmi_medspacy` | `omop_temp.note_nlp` + relationship tables |
+| [5](/nlp-pipeline/flows/flow-5) | Load mental health mentions to OMOP staging DB | `trext_medcat_annotations` | `omop_temp.note_nlp` |
+
+<Cards num={3}>
+  <Cards.Card title="Flow 1: Ingest notes" href="/nlp-pipeline/flows/flow-1" arrow />
+  <Cards.Card title="Flow 2: MedCAT annotations" href="/nlp-pipeline/flows/flow-2" arrow />
+  <Cards.Card title="Flow 3: Anthropometrics" href="/nlp-pipeline/flows/flow-3" arrow />
+  <Cards.Card title="Flow 4: Anthropometrics → OMOP" href="/nlp-pipeline/flows/flow-4" arrow />
+  <Cards.Card title="Flow 5: Mental health → OMOP" href="/nlp-pipeline/flows/flow-5" arrow />
+</Cards>

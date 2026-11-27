@@ -1,0 +1,46 @@
+# Flow 4: Load anthropometrics to OMOP
+
+This flow is the **compound entity** path. It reads flow 3's index and writes weight, height, BMI and obesity rows into the OMOP staging tables. Each weight and height measurement is stored as a compound entity: concept, value and unit rows linked through the relationship tables. BMI and obesity mentions are stored as atomic rows.
+
+![Flow 4 processor chain](/images/nlp/flow4.png)
+
+On the canvas after import, before any services are enabled:
+
+![Flow 4 on the NiFi canvas](/images/nlp/canvas-flow4.png)
+
+_Drawn from the processor positions and connections in the flow definition. Illustration, not a screenshot._
+
+1. **ConsumeElasticsearch** reads index `anthropometrics_bmi_medspacy`, with Range Query Field `note_id.keyword` (ascending), in pages of 500, using scroll pagination and one FlowFile per page. It runs every minute on the primary node, with no Additional Filters.
+2. **OmopNoteNlpLoader 1.0.3** connects to host `samples-db`, database `mimic`, as user `test`, with Target Schema `omop_temp` and Replace Existing Rows `false`. Each page loads in one transaction, and `note_nlp.note_id` is set to the note's `hadm_id`.
+
+![What OmopNoteNlpLoader writes for one measurement](/images/nlp/diagram-omop-relationships.png)
+
+**Before starting:**
+
+- [ ] **Enter the Database Password** on OmopNoteNlpLoader.
+- [ ] **Let flow 3 finish its first full pass before starting this flow.** ConsumeElasticsearch only reads notes with a `note_id` higher than the last one it saw. Flow 3 writes notes in the order flow 1 indexed them, not in `note_id` order, so a note indexed after this flow has moved past its `note_id` would never be loaded. Once the backlog is done, new notes arrive in small batches and the risk is low. The proper fix is the one flows 2 and 3 now use: stamp `indexed_at` with an UpdateRecord before flow 3's PutElasticsearchRecord, and track that field here instead of `note_id`.
+- [ ] **Decide on Replace Existing Rows.** `false` appends, which is fine while each note is read once. Set it to `true` before any reload (after **View State → Clear State** on ConsumeElasticsearch); otherwise every row is written twice. Because there is one discharge note per admission, replacing rows by `hadm_id` is safe.
+
+![ConsumeElasticsearch → View State, with Clear State](/images/nlp/ui-consume-view-state.png)
+
+_ConsumeElasticsearch → View State, with Clear State. Illustration, not a screenshot._
+
+**Check the result:**
+
+```sql
+SELECT nlp_system, count(*) FROM omop_temp.note_nlp GROUP BY 1;
+SELECT count(*) FROM omop_temp.note_nlp_relationship;
+```
+
+To list compound entities with their parts:
+
+```sql
+SELECT r.relationship_id, n.note_id, p.role_source_value,
+       n.lexical_variant, n.value_as_number, n.value_as_string
+FROM omop_temp.note_nlp_relationship r
+JOIN omop_temp.note_nlp_relationship_part p USING (relationship_id)
+JOIN omop_temp.note_nlp n ON n.note_nlp_id = p.note_nlp_id
+WHERE r.relationship_source_value = 'has_finding_attribute'
+ORDER BY r.relationship_id, p.role_source_value
+LIMIT 30;
+```

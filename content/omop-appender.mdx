@@ -1,0 +1,57 @@
+---
+title: Appending OMOP data
+description: Combine the NLP-derived OMOP CDM with structured OMOP data using the OMOP Appender, matching patients on person_source_value.
+---
+
+import { Callout, Steps } from 'nextra/components'
+
+# Appending OMOP data
+
+To show NLP-derived and structured data side by side, TRExt combines its OMOP CDM with a second
+OMOP database built from the structured MIMIC-IV tables.
+
+## Structured MIMIC-IV data source
+
+TRExt used the [MIMIC-IV](https://physionet.org/content/mimiciv/) dataset to demonstrate the
+pipeline. You must complete a short training course before you can download and use it.
+
+With the MIMIC-IV CSV files downloaded, build the structured OMOP CDM with
+[dbt_mimic_omop](https://github.com/CogStack/dbt_mimic_omop). Use the same Athena vocabulary files
+as in [Prepare the OMOP CDM database](/etl/python-etl#prepare-the-omop-cdm-database).
+
+## OMOP Appender
+
+The [OMOP Appender](https://github.com/TRE-Text-Analytics/OMOP_Appender) is a Python tool that
+copies OMOP CDM records from one OMOP database into another, matching patients that both share.
+
+**How it matches patients.** The two databases assign different `person_id` values, so the Appender
+matches patients on `person_source_value`. This value must be the same patient identifier in both
+OMOP CDMs.
+
+**How it avoids duplicates.** Each OMOP table has de-duplication columns set in the Appender's
+configuration. The Appender rejects an insert when that patient already has a row with the same
+values in those columns.
+
+<Steps>
+
+### Clone the repository
+
+```bash
+git clone https://github.com/TRE-Text-Analytics/OMOP_Appender
+```
+
+### Configure the databases and de-duplication columns
+
+Set the source and target database connections, and the de-duplication columns for each table, as
+described in the [OMOP Appender README](https://github.com/TRE-Text-Analytics/OMOP_Appender).
+
+### Run the Appender
+
+Run the tool as described in the README, then check row counts in the target tables.
+
+</Steps>
+
+<Callout type="info">
+  The appended OMOP CDM is the input to both [federated analysis](/federated-analysis) and the
+  [CDISC SDTM mapping](/cdisc-sdtm).
+</Callout>

@@ -1,0 +1,34 @@
+# Flow 3: Extract anthropometrics
+
+This flow runs the medspaCy weight/BMI pipeline over every note in `discharge_summaries` and indexes the notes that have a weight status.
+
+![Flow 3 processor chain](/images/nlp/flow3.png)
+
+On the canvas after import, before any services are enabled:
+
+![Flow 3 on the NiFi canvas](/images/nlp/canvas-flow3.png)
+
+_Drawn from the processor positions and connections in the flow definition. Illustration, not a screenshot._
+
+1. **ConsumeElasticsearch** reads `discharge_summaries` with the same settings as in flow 2, except Size `2000`. Each FlowFile is a JSON array of up to 2,000 notes.
+2. **WeightBmiMedspacy 1.0.3** (8 tasks) has Text Field `text`, batch size 50, Emit Only Positive Notes `true` and BMI range 5–90. The documents already carry `note_id`, `subject_id` and `hadm_id`, which it copies to its output.
+3. **RouteOnAttribute** has `has_records = ${record.count:gt(0)}`. Pages with no positive notes go to `unmatched`, which is terminated, so they're discarded.
+4. **PutElasticsearchRecord** writes to index `anthropometrics_bmi_medspacy`, with ID `/note_id`, Retain Record Path ID Field `true`, batches of 100 and Log Error Responses on. `retry` loops back to itself; `failure` and `errors` go to a funnel.
+
+![Inside WeightBmiMedspacy](/images/nlp/diagram-medspacy-pipeline.png)
+
+![RouteOnAttribute relationships in flow 3: unmatched is terminated](/images/nlp/ui-flow3-routeonattribute-relationships.png)
+
+_RouteOnAttribute relationships in flow 3: unmatched is terminated. Illustration, not a screenshot._
+
+**Before starting:**
+
+- [ ] **Check the index name** on PutElasticsearchRecord is `anthropometrics_bmi_medspacy`, the index flow 4 reads.
+- [ ] **Expect a long first run.** With no state, ConsumeElasticsearch reads all of `discharge_summaries`, in pages of 2,000.
+- [ ] **Watch memory on the first run.** Each of the 8 WeightBmiMedspacy tasks can be its own Python process, holding spaCy plus a 2,000-note page.
+
+**Run:**
+
+1. Add the `subject_id` test filter (see [Testing on a few patients](/nlp-pipeline/import-flows#how-the-flows-read-incrementally)) and start the group.
+2. Check a few documents in `anthropometrics_bmi_medspacy`, and the failure funnels.
+3. Remove the test filter, **Clear State** on ConsumeElasticsearch, and start it again for the full load.

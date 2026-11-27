@@ -1,0 +1,59 @@
+# Flow 2: MedCAT annotations to OpenSearch
+
+This flow reads discharge notes from `discharge_summaries`, sends them to the MedCAT service in bulk, and indexes one OpenSearch document per annotation, keyed by `annotation_id`.
+
+![Flow 2 processor chain](/images/nlp/flow2.png)
+
+On the canvas after import, before any services are enabled:
+
+![Flow 2 on the NiFi canvas](/images/nlp/canvas-flow2.png)
+
+_Drawn from the processor positions and connections in the flow definition. Illustration, not a screenshot._
+
+1. **ConsumeElasticsearch** reads `discharge_summaries` with these settings. It runs every minute on the primary node, and its `aggregations` and `retry` relationships are terminated (it has no FlowFile to retry); `failure` goes to a funnel.
+
+   | Property | Value |
+   | --- | --- |
+   | Client Service | ElasticSearchClientServiceImpl - CogStack ES cluster |
+   | Index | `discharge_summaries` |
+   | Range Query Field / Sort Order | `indexed_at` / `asc` |
+   | Additional Filters | `[{"range": {"indexed_at": {"lt": "now-5m"}}}]` |
+   | Size | `1000` |
+   | Pagination Type | scroll (`pagination-scroll`) |
+   | Search Results Split | per response (`splitUp-no`): one FlowFile per page |
+   | Search Results Format | Source only (`SOURCE_ONLY`): each FlowFile is a JSON array of notes |
+
+2. **CogStackPrepareRecordForNlp** (25 tasks) builds the MedCAT request: `document_id_field_name = note_id`, `document_text_field_name = text`, `process_flow_file_type = json`.
+3. **InvokeHTTP** sends `POST http://cogstack-medcat-service-production:5000/api/process_bulk`, with 600-second timeouts. Any failure goes to a **second InvokeHTTP** for one more attempt; that one's failures go to a funnel.
+4. **CogStackParseCogStackServiceResult** (`service_message_type = medcat`, `document_id_field_name = note_id`) parses the MedCAT response. As with InvokeHTTP, failures get a second attempt in a duplicate processor.
+5. **SplitJson** (`$.*`) splits the result into one FlowFile per annotation.
+6. **EvaluateJsonPath** (80 tasks) copies `$.annotation_id` into an attribute.
+7. **PutElasticsearchJson** writes to index `trext_medcat_annotations`, with the document ID taken from the `annotation_id` attribute and Index Operation `index`. `retry` loops back to itself; `failure` and `errors` go to a funnel.
+
+**What each annotation contains.** The parser copies every field of the source note except `text` into each annotation, so annotations carry `note_id`, `subject_id`, `hadm_id`, `charttime` and the rest alongside MedCAT's own fields (`cui`, `pretty_name`, `start`, `end`, `meta_anns`, `timestamp` and so on). `annotation_id` is `<note_id>_<n>`, so reprocessing a note overwrites its annotations rather than duplicating them. Flow 5 takes `hadm_id` straight from the annotation.
+
+**All three CogStack processors must use `note_id`.** If any is left at `id` (the setting when the flow read from Postgres), annotation IDs no longer match the note, and the parser can't find the document it's parsing.
+
+**Before starting:**
+
+- [ ] **Check the index name** on PutElasticsearchJson is `trext_medcat_annotations`, the index flow 5 reads.
+- [ ] **Check PutElasticsearchJson's Client Service** is "ElasticSearchClientServiceImpl - CogStack ES cluster". If you deleted a duplicate client, the processor may still point at the deleted one and show as invalid.
+- [ ] **Check the MedCAT service responds:**
+
+  ```bash
+  docker exec cogstack-nifi curl -s http://cogstack-medcat-service-production:5000/api/info
+  ```
+
+- [ ] **Keep "Request Body Enabled" set to `true`** on both InvokeHTTP processors, as the canvas label says. The notes must be sent as JSON.
+- [ ] **On PutElasticsearchJson, set Batch Size to about `1000`, Log Error Responses to `true` and Bulletin Level to WARN.** Batches of 10,000 annotations are about as large as the bulk requests that made OpenSearch reset connections in flow 1. With errors logged, rejected annotations show up in `nifi-app.log` with OpenSearch's reason.
+- [ ] **If InvokeHTTP keeps timing out** after 600 seconds, lower ConsumeElasticsearch's Size, for example to 500.
+
+![InvokeHTTP properties in flow 2](/images/nlp/ui-flow2-invokehttp-properties.png)
+
+_InvokeHTTP properties in flow 2. Illustration, not a screenshot._
+
+**Run:** start the group. Expect very large queue counts after SplitJson, because it creates one FlowFile per annotation (back pressure is set at 200,000). To check annotations have the note fields:
+
+```bash
+curl -k -u admin:<password> "https://elasticsearch-1:9200/trext_medcat_annotations/_search?size=1&q=_exists_:hadm_id&_source=annotation_id,note_id,hadm_id,cui&pretty"
+```

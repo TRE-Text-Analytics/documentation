@@ -1,0 +1,65 @@
+---
+title: 'Carrot: ETL of structured patient data'
+description: Map source patient demographics to OMOP CDM concepts with WhiteRabbit, Carrot Mapper and Carrot Transform.
+---
+
+import { Callout, Steps } from 'nextra/components'
+
+# Carrot: ETL of structured patient data
+
+TRExt uses [Carrot](https://carrot.ac.uk) only to map **patient demographic data** to OMOP CDM
+concepts. Carrot can do much more, but the NLP entities don't need it: the CogStack pipeline has
+already normalised them to SNOMED CT, and the [Python ETL](/etl/python-etl) loads them.
+
+<Callout type="info">
+  For full Carrot documentation, including deployment, configuration and the mapping tutorial, see
+  the [Carrot documentation](https://carrot.ac.uk/documentation).
+</Callout>
+
+## Prerequisites
+
+TRExt ran Carrot in a Docker container. You can also host it with Podman or Kubernetes. The
+machine needs at least:
+
+| Requirement | Minimum specification |
+| --- | --- |
+| CPU | 4 vCPUs |
+| Memory (RAM) | 16 GB |
+| Container runtime | OCI-compliant container runtime (Docker, Podman, Kubernetes) |
+| Database access | PostgreSQL 14+ |
+
+You also need [WhiteRabbit](https://github.com/ohdsi/whiterabbit) to produce a scan report of the
+source patient demographic data.
+
+## Steps
+
+<Steps>
+
+### Scan the source data with WhiteRabbit
+
+Install WhiteRabbit by following the instructions in its
+[GitHub repository](https://github.com/ohdsi/whiterabbit).
+
+Export the patient demographic data from the source schema to CSV with
+[`make_wr_csv.py`](https://github.com/TRE-Text-Analytics/TRExt_ETL/blob/main/src/make_wr_csv.py),
+then run WhiteRabbit over it to produce the scan report.
+
+You only need to do this once. Run it again only if the patient dataset gains new values that need
+mapping, such as a new ethnicity category.
+
+### Map the concepts in Carrot Mapper
+
+Open Carrot Mapper at the URL you configured (see
+[Carrot Mapper configuration](https://carrot.ac.uk/mapper/deployment/configuration)). Upload the
+scan report and map each source value to an OMOP concept, then export the mapping rules as JSON.
+
+For a step-by-step mapping tutorial, see the
+[Carrot ETL workflow](https://carrot.ac.uk/carrot_etl_workflow).
+
+### Generate OMOP data with Carrot Transform
+
+Carrot Transform applies the exported mapping rules to your patient data. It produces a CSV file
+that you can import straight into the OMOP CDM `person` table. See the
+[Carrot ETL workflow](https://carrot.ac.uk/carrot_etl_workflow) for the commands.
+
+</Steps>

@@ -1,0 +1,69 @@
+---
+title: 'Python ETL: note NLP data'
+description: Set up an OMOP CDM v5.4 database with the TRExt Athena vocabularies and run the Python ETL for NLP-derived data.
+---
+
+import { Callout, Steps } from 'nextra/components'
+
+# Python ETL: note NLP data
+
+The Python ETL moves the NLP-derived entities into the destination OMOP CDM. The entities already
+carry SNOMED CT identifiers from the CogStack pipeline, so they need no concept mapping in Carrot.
+
+## Prepare the OMOP CDM database
+
+The Python ETL needs an OMOP CDM v5.4 database to write to.
+
+<Steps>
+
+### Create the OMOP CDM v5.4 schema
+
+Follow the official OHDSI instructions for
+[OMOP CDM v5.4.3](https://github.com/OHDSI/CommonDataModel/releases/tag/v5.4.3) to create the
+database.
+
+### Load the Athena vocabularies
+
+Download these vocabularies from [Athena](https://athena.ohdsi.org/vocabulary/list) and load them.
+Using the same list gives you the same OMOP CDM as TRExt:
+
+| | | |
+| --- | --- | --- |
+| SNOMED | ICD10 | ICD10PCS |
+| MeSH | Gender | Ethnicity |
+| NHS Ethnic Category | NHS Place of Service | UK Biobank |
+| Cancer Modifier | OMOP Genomic | OMOP Invest Drug |
+| Provider | Supplier | |
+
+</Steps>
+
+<Callout type="info">
+  Use the same vocabulary files for the structured MIMIC-IV OMOP build (see
+  [Appending OMOP data](/omop-appender)), so that both databases share concept IDs.
+</Callout>
+
+## Run the Python ETL
+
+<Steps>
+
+### Clone the repository
+
+```bash
+git clone https://github.com/Thomas-Rowlands/TRExt_OMOP_ETL
+cd TRExt_OMOP_ETL
+```
+
+### Configure the connections
+
+Follow the repository README to set the database connection details and credentials:
+
+- the **source** schemas: the source data and the NLP staging schema (`omop_temp`)
+- the **destination** OMOP CDM schema you created above
+
+### Run the ETL
+
+```bash
+python ETL.py
+```
+
+</Steps>

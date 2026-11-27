@@ -1,0 +1,82 @@
+---
+title: NLP pipeline overview
+description: The five Apache NiFi flows that extract clinical entities from discharge notes and load them into OMOP note_nlp staging tables.
+---
+
+import { Callout, Steps } from 'nextra/components'
+
+# NLP pipeline overview
+
+The NLP stage runs on [CogStack NiFi](https://github.com/CogStack/CogStack-NiFi) as five Apache NiFi
+2.7.2 flow definitions. Together they take MIMIC-IV discharge notes from Postgres, index them in one
+OpenSearch index (`discharge_summaries`), run two NLP pipelines over that index (MedCAT and
+medspaCy), and load the results into the OMOP staging schema `omop_temp`.
+
+Four of the flows use custom Python processors (five in total), and flow 1 uses three Groovy
+scripts. These files aren't inside the flow definitions, so you install them before importing the
+flows.
+
+<Callout type="info">
+  The flow definitions, custom processors, scripts and the original setup guide are in the
+  [CogStackToOMOP](https://github.com/TRE-Text-Analytics/CogStackToOMOP) repository.
+</Callout>
+
+![Data lineage across the five flows](/images/nlp/lineage.png)
+
+_Grey boxes are configurable data stores, blue boxes are flows built on custom Python processors, and the orange box is the flow built on Groovy scripts._
+
+## Atomic and compound NLP entities
+
+The two NLP paths load different kinds of entity into OMOP:
+
+- **Atomic entities (MedCAT: flows 2 → 5).** Each mention is a single concept, such as a SNOMED CT finding, written as one `note_nlp` row. Its meta-annotations become `term_exists` (Y/N) and `term_temporal`. This path writes nothing to the relationship tables.
+- **Compound entities (medspaCy: flows 3 → 4).** A measurement has several parts: the concept (body weight), its value (82) and its unit (kg). Each part is its own `note_nlp` row. A `note_nlp_relationship` row of type `COMPOUND_MEASUREMENT` groups them, with one `note_nlp_relationship_part` row per part giving its role (`component`, `has_measured_value` or `scale_type`). This path also writes atomic rows: BMI mentions (with `value_as_number`), "obesity" mentions, and the derived BMI.
+
+So only flow 4 writes to the relationship tables. To read a compound entity back, join through them (see [Flow 4](/nlp-pipeline/flows/flow-4)).
+
+## The five flows
+
+| # | Flow (process group name) | Reads | Writes | Custom components |
+| --- | --- | --- | --- | --- |
+| 1 | Ingest binary docs to OpenSearch | `mimiciv_note.discharge_binary` (PDF/DOCX), `mimiciv_note.discharge` | OpenSearch `discharge_summaries` (both sources, one document per `note_id`) | 3 Groovy scripts, 1 Avro schema, OCR service |
+| 2 | Ingest annotations to OpenSearch - Refined | OpenSearch `discharge_summaries` | OpenSearch `trext_medcat_annotations` | `CogStackPrepareRecordForNlp`, `CogStackParseCogStackServiceResult` (0.0.1), MedCAT service |
+| 3 | Extract Anthropometrics | OpenSearch `discharge_summaries` | OpenSearch `anthropometrics_bmi_medspacy` | `WeightBmiMedspacy` 1.0.3 |
+| 4 | Load anthropometrics to OMOP staging DB | OpenSearch `anthropometrics_bmi_medspacy` | `omop_temp.note_nlp` + relationship tables | `OmopNoteNlpLoader` 1.0.3 |
+| 5 | Load mental health mentions to OMOP staging DB | OpenSearch `trext_medcat_annotations` | `omop_temp.note_nlp` | `MedcatNoteNlpLoader` 1.3.0, `cui_filter.txt` |
+
+## Setup steps
+
+Flows 2 and 3 read flow 1's index, flow 4 reads flow 3's, and flow 5 reads flow 2's. Set up the
+pipeline in this order:
+
+<Steps>
+
+### Deploy CogStack NiFi
+
+Bring up NiFi, the OCR and MedCAT services and the databank Postgres.
+See [Deploy CogStack NiFi](/nlp-pipeline/deploy-cogstack).
+
+### Check the prerequisites
+
+Hostnames, certificates, credentials and the OMOP staging tables.
+See [Before you start](/nlp-pipeline/before-you-start).
+
+### Install the external files
+
+Copy the custom Python processors, Groovy scripts, Avro schema, CUI filter and JDBC driver into the
+NiFi container. See [Install the external files](/nlp-pipeline/install-files).
+
+### Import and configure the five flows
+
+See [Import and configure the flows](/nlp-pipeline/import-flows).
+
+### Start the flows in order
+
+Start flow 1, then flows 2 and 3 once `discharge_summaries` has data, then flows 4 and 5 once their
+source indexes have data. See [Run the pipeline](/nlp-pipeline/run).
+
+</Steps>
+
+The flows keep running side by side after that. Each one picks up what the flow before it has
+added or replaced since its last run (see
+[How the flows read incrementally](/nlp-pipeline/import-flows#how-the-flows-read-incrementally)).

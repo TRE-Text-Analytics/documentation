@@ -1,0 +1,134 @@
+---
+title: CDISC SDTM virtualisation
+description: Map the unified OMOP CDM v5.4 database to CDISC SDTM (SDTMIG 3.4) with Unison, as virtual views or materialised tables validated with Pinnacle 21.
+---
+
+import { Callout, Steps, Tabs } from 'nextra/components'
+
+# CDISC SDTM virtualisation
+
+## Overview
+
+To take the OMOP database beyond observational research and into clinical trial work, TRExt uses
+the [Unison](https://hyperunison.com) platform (Hyper Unison Ltd). Unison maps the unified OMOP CDM
+v5.4 database, which holds both the NLP-derived and the structured MIMIC-IV data, to the CDISC
+**Study Data Tabulation Model** (SDTM, SDTMIG 3.4). You can use the results in two forms:
+
+<Tabs items={['Virtual SDTM views', 'Materialised SDTM tables']}>
+  <Tabs.Tab>
+    You query the SDTM domains through the Unison platform with the **Unison Query Language
+    (UQL)**, and no copy of the data is made. Each query runs against the source OMOP database when
+    you submit it. Unison returns only aggregated results above a minimum count threshold, so
+    patient-level data never leaves the TRE.
+
+    For the UQL syntax and examples, see the
+    [Unison UQL guide](https://unison.usetiful.help/article/0195ec52-3083-0442-6741-d9d32441712a).
+
+  </Tabs.Tab>
+  <Tabs.Tab>
+    Unison generates a separate PostgreSQL schema that holds the final SDTM tables (DM, AE, MH and
+    so on), structured to the SDTMIG 3.4 specification. TRExt validated these tables with
+    Pinnacle 21. You can use them to prepare regulatory-style submission datasets.
+  </Tabs.Tab>
+</Tabs>
+
+## Architecture
+
+The Unison agent runs in a Docker container alongside the OMOP database inside the TRE, and all SQL
+runs locally in the secure environment. The Unison platform stores the mapping definitions and
+controls when they run.
+
+## Prerequisites
+
+- An OMOP CDM v5.4 database in PostgreSQL (the output of the [OMOP Appender](/omop-appender) step)
+- A Docker host with network access to the OMOP database, to run the Unison agent
+- A Unison account and API key
+- Reference terminologies: CDISC Controlled Terminology and MedDRA (TRExt used version 29.0)
+- For validation: Pinnacle 21 Community (run with Docker), and Python 3 with `pandas` and
+  `pyreadstat` to convert tables to SAS XPT
+
+<Callout type="info">
+  The mapping configuration, the XPT conversion script and the Pinnacle 21 validation report are in
+  the [OMOP_TO_SDTM](https://github.com/TRE-Text-Analytics/OMOP_TO_SDTM) repository.
+</Callout>
+
+## Mapping steps
+
+<Steps>
+
+### Structural mapping
+
+A single YAML file defines the OMOP-to-SDTM mapping. It has three sections:
+
+- **CTEs.** SQL common table expressions that join the OMOP clinical tables to the concept
+  vocabulary and prepare the source data: conditions, procedures, observations, specimens,
+  measurements, death records and study-level parameters.
+- **Joins.** Link the `person` table to each CTE on `person_id`.
+- **Bridges.** One per SDTM domain. A SQL expression defines each SDTM variable, as one of three
+  types:
+
+  | Type | Meaning |
+  | --- | --- |
+  | `plain` | A direct value or expression |
+  | `conceptId` | A categorical value resolved against controlled terminology |
+  | `serial` | A sequence number per subject (`--SEQ`) |
+
+Upload the mapping through the Unison API. Unison then generates the SQL for each domain, and the
+agent runs it.
+
+### Semantic mapping
+
+For each `conceptId` variable, Unison collects the distinct source values and suggests matching
+concepts from CDISC Controlled Terminology. A domain expert then reviews and approves them.
+
+For example, the many MIMIC-IV `race_source_value` variants are collapsed onto the CDISC `RACE`
+codelist. Diagnoses normalised to SNOMED CT in the NLP stage are mapped to MedDRA 29.0 across the
+full hierarchy (LLT → PT → HLT → HLGT → SOC) in the AE and MH domains, covering 100% of source
+terms.
+
+### Materialisation and validation
+
+Trigger an export through the Unison API, and the agent materialises the SDTM tables in
+PostgreSQL. To validate them, convert the tables to SAS XPT v5 and check them with Pinnacle 21
+Community (FDA engine 2405.2, SDTMIG 3.4 configuration, MedDRA 29.0).
+
+</Steps>
+
+## Results
+
+The final SDTM schema contains nine domains:
+
+| Domain | OMOP source | Records |
+| --- | --- | ---: |
+| DM (Demographics) | `person`, `death` | 145,895 subjects |
+| AE (Adverse Events) | `condition_occurrence` | 275,190 |
+| MH (Medical History) | `condition_occurrence` | 280,657 |
+| PR (Procedures) | `procedure_occurrence` | 1,400,518 |
+| SC (Subject Characteristics) | `observation` | 1,548,037 |
+| BS (Biospecimen) | `specimen` | 1,015,257 |
+| TS (Trial Summary) | study-level parameters | 40 |
+| LB (Laboratory Test Results) | `measurement` | 0 (see [Limitations](#limitations)) |
+| VS (Vital Signs) | `measurement` | 0 (see [Limitations](#limitations)) |
+
+### Pinnacle 21 validation
+
+DM and TS were validated in full. Each of the other domains was validated on a sample of 10,000
+records.
+
+- **No MedDRA or controlled terminology errors.**
+- **One rejection:** DD0101, raised because no `define.xml` was generated.
+- **113 findings:** 85 relate to the empty LB and VS domains (no records, and variables with no
+  values). The other 28 come from the observational nature of the source data, not from the
+  mapping:
+  - no treatment arm assignment in DM
+  - no trial design, exposure or disposition domains
+  - no causality or specimen unit information in OMOP
+
+## Limitations
+
+- MIMIC-IV is an observational dataset, so trial-specific variables and domains (ARM, EX, DS,
+  Trial Design) can't be populated.
+- The source OMOP `drug_exposure` table is empty, so the EX and CM domains weren't generated.
+- In the source OMOP database, measurement records aren't coded to standard concepts
+  (`measurement_concept_id = 0`). The LB and VS mappings are in place, but these domains stay
+  empty until the measurements are coded.

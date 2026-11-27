@@ -1,0 +1,74 @@
+# Flow 1: Ingest discharge notes to OpenSearch
+
+This flow loads every discharge note into one OpenSearch index, `discharge_summaries`, from two sources: binary documents (PDF and DOCX) that go through the Tika OCR service, and the free-text notes copied as they are. Both write one document per `note_id` with the same fields, so flows reading the index don't need to know where a note came from.
+
+![Flow 1 processor chain](/images/nlp/flow1.png)
+
+The group holds two subgroups and the shared services (Elasticsearch client, SSL context, Avro reader and writer, DBCP pool):
+
+![Flow 1 top level on the NiFi canvas](/images/nlp/canvas-flow1.png)
+
+_Drawn from the processor positions and connections in the flow definition. Illustration, not a screenshot._
+
+**Subgroup "Ingest binary docs to OpenSearch" (OCR):**
+
+![Flow 1 OCR subgroup on the NiFi canvas](/images/nlp/canvas-flow1-ocr.png)
+
+1. **GenerateTableFetch - MIMIC Notes** reads `mimiciv_note.discharge_binary` (`note_id, subject_id, hadm_id, note_type, note_seq, charttime, storetime, file_mime, file_data`) in pages of 3,000. Its checkpoint is the maximum `charttime`, and pages are partitioned on `hadm_id`.
+2. **ExecuteSQLRecord** (5 tasks) writes one row per FlowFile, as Avro. The scripts need exactly one record per FlowFile, so keep Max Rows Per Flow File at `1`.
+3. **ExecuteScript - PrepareTikaContent** runs `prepare-db-record-for-tika-request-single-mimic.groovy`, with one property, `binary_field = file_data`. The document bytes become the FlowFile content, and every other column is kept as an attribute named `src.<column>`.
+4. **InvokeHTTP - QueryTika** (2 tasks) sends `POST http://ocr-service:8090/api/process`, with a 600-second read timeout. `Retry` loops back to itself; `No Retry` and `Failure` go to a funnel.
+5. **ExecuteScript - ParseTikaResponse** runs `parse-tika-response-single-mimic.groovy`. It combines the OCR text with the `src.*` columns.
+6. **ExecuteGroovyScript - ConvertJsonToAvro** runs `parse-tika-result-json-to-avro-mimic.groovy` with the schema `/opt/nifi/user_schemas/document-mimic.avsc`. The record has the free-text fields (`note_id` … `text`, with the OCR text in `text`) plus `processing_timestamp` and `metadata_*` (content type, page count, OCR confidence, elapsed time).
+7. **UpdateRecord** adds `indexed_at`, the current time in UTC: `${now():format("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", "GMT")}`, using the shared Avro reader and writer.
+8. **PutElasticsearchRecord** writes to `discharge_summaries`, ID `/note_id`, in batches of 100.
+
+**Subgroup "Ingest free-text documents from DB":**
+
+![Flow 1 free-text subgroup on the NiFi canvas](/images/nlp/canvas-flow1-subgroup.png)
+
+GenerateTableFetch on `mimiciv_note.discharge` (pages of 5,000, checkpoint `charttime`) → ExecuteSQLRecord (one FlowFile per page) → UpdateRecord (`indexed_at`, as above) → PutElasticsearchRecord into `discharge_summaries`, ID `/note_id`, in batches of 200. It has its own DBCP pool and uses the parent group's Avro reader and writer.
+
+**Both PutElasticsearchRecord processors** use the same relationship settings:
+
+| Relationship | Setting |
+| --- | --- |
+| `successful`, `original` | Terminate |
+| `failure`, `errors` | To the failure funnel. Nothing is ticked under Retry, because a rejected document is rejected again. |
+| `retry` | Back to **UpdateRecord**, so documents wait out an OpenSearch outage and are stamped again on each attempt |
+
+Log Error Responses is on, so rejected documents appear in `nifi-app.log` with OpenSearch's reason.
+
+**`indexed_at`** is how flows 2 and 3 find new and replaced documents: their ConsumeElasticsearch reads documents with an `indexed_at` later than the last one it saw. Each write stamps the time again, including retries. OpenSearch maps the field as a date the first time it sees it. Documents written before this field existed have no `indexed_at`; reload them by clearing the state of both GenerateTableFetch processors. To check the field:
+
+```bash
+curl -k -u admin:<password> "https://elasticsearch-1:9200/discharge_summaries/_count?q=NOT%20_exists_:indexed_at"   # should be 0
+```
+
+**One document per note.** A note in both tables is written twice with the same `note_id`, and the later write replaces the earlier one. The OCR branch is slower, so for notes in both tables the OCR version usually ends up in the index. To see which source a document came from, check for OCR fields:
+
+```bash
+curl -k -u admin:<password> "https://elasticsearch-1:9200/discharge_summaries/_count?q=_exists_:processing_timestamp"
+```
+
+**Before starting:**
+
+- [ ] **Set Run Schedule on both GenerateTableFetch processors**, for example to `1 min`. At `0 sec` they query Postgres continuously, even when nothing has changed.
+- [ ] **Check the OCR service responds.** This should print a status code, not a connection error:
+
+  ```bash
+  docker exec cogstack-nifi curl -s -o /dev/null -w '%{http_code}\n' http://ocr-service:8090/
+  ```
+
+- [ ] **Consider Output Batch Size `100`** on the OCR ExecuteSQLRecord, so Tika starts on documents while the rest of the page is still being read.
+- [ ] **Route the OCR ExecuteSQLRecord's `failure` to a funnel.** It's auto-terminated, which silently discards it.
+
+**Run:** start both subgroups. Check progress with:
+
+```bash
+curl -k -u admin:<password> https://elasticsearch-1:9200/discharge_summaries/_count
+```
+
+**Rebuilding the binary documents.** After `generate_mimic_iv_binary_samples.ipynb` rewrites `discharge_binary`, stop **GenerateTableFetch - MIMIC Notes**, **View State → Clear State**, and start it again. The rows keep their `charttime`, so without clearing state the flow won't read them.
+
+**If OpenSearch drops connections** (`Connection reset` in the bulletins), the bulk requests are too large for its heap. Lower Batch Size, run one task, and check the node with `_cat/nodes?v&h=name,heap.percent,heap.max`. Then replay the failure funnel by connecting it to **UpdateRecord**, so replayed documents get a fresh `indexed_at`, until it empties. Documents are written by `note_id`, so a replay never duplicates them.

@@ -1,0 +1,105 @@
+---
+title: Deploy CogStack NiFi
+description: Install CogStack NiFi with Docker and start NiFi, the OCR and MedCAT services, and the databank Postgres.
+---
+
+import { Callout, Steps } from 'nextra/components'
+
+# Deploy CogStack NiFi
+
+TRExt runs its NLP flows on [CogStack NiFi](https://github.com/CogStack/CogStack-NiFi), which
+packages Apache NiFi together with an OCR service, the MedCAT NLP service and a Postgres databank,
+all as Docker services.
+
+## Prerequisites
+
+Install the following before you start:
+
+- Docker and Docker Compose (required)
+- `make`
+- `git` and `git-lfs`
+- Python 3.11
+- Basic familiarity with a Linux/UNIX shell
+
+You also need a **MedCAT model**. Put it in the `medcat-service` folder under `models/`, in its
+own named folder (for example, `models/medmen` for the demo model). To download the demo model,
+run:
+
+```bash
+services/cogstack-nlp/medcat-service/scripts/download_medmen.sh
+```
+
+## Installation
+
+<Steps>
+
+### Clone CogStack-NiFi
+
+```bash
+git clone https://github.com/CogStack/CogStack-NiFi
+cd CogStack-NiFi
+```
+
+### Run the quick start commands
+
+From the repository root:
+
+```bash
+git lfs pull
+make -C deploy git-update-submodules
+make -C deploy help
+```
+
+### Add your Postgres schema scripts (optional)
+
+The container loads any schema creation scripts in `services/cogstack-db/pgsql/schemas/` when it
+first starts. Put the OMOP staging (`omop_temp`) scripts and `discharge_binary.sql` here (see
+[Before you start](/nlp-pipeline/before-you-start)).
+
+To rebuild the database after adding new scripts, delete the volume and restart the container:
+
+```bash
+make -C deploy delete-databank && \
+make -C deploy delete-databank-volumes && \
+make -C deploy start-production-db
+```
+
+<Callout type="warning">
+  Deleting the databank volumes deletes all data in that Postgres instance.
+</Callout>
+
+### Start the services
+
+```bash
+make -C deploy start-nifi             # Apache NiFi and its nginx proxy
+make -C deploy start-ocr-services     # full OCR and text-only variants
+make -C deploy start-medcat-service   # MedCAT concept extraction REST API
+make -C deploy start-production-db    # cogstack-databank-db: an empty Postgres for ingestion
+```
+
+</Steps>
+
+## Default port bindings
+
+| Service | Bindings | Description |
+| --- | --- | --- |
+| NiFi | `https://<host>:8443`<br/>User: `admin`<br/>Password: `cogstackNiFi` | Apache NiFi with the CogStack templates |
+| OCR service | `http://<host>:8090/api/process`<br/>`http://ocr-service:8090/api/process` (inside Docker) | Apache Tika OCR service |
+| MedCAT | `https://<host>:5555` (outside Docker)<br/>`http://nlp-medcat-service-production:5000` (inside Docker) | MedCAT NLP service |
+| Databank Postgres | `<host>:5558`<br/>`cogstack-databank-db:5432` (inside Docker) | PostgreSQL instance |
+
+<Callout type="warning">
+  Change the default NiFi password before the deployment holds real data.
+</Callout>
+
+<Callout type="info">
+  **Check the hostnames the flows use.** The exported flow definitions connect to
+  `cogstack-medcat-service-production:5000` for MedCAT and `samples-db:5432` for Postgres. If your
+  containers have different names, such as the defaults in the table above, update the InvokeHTTP
+  URLs, DBCP pools and loader processors after importing. See
+  [Before you start](/nlp-pipeline/before-you-start) for the full list.
+</Callout>
+
+## Next step
+
+Work through the [Before you start](/nlp-pipeline/before-you-start) checklist.

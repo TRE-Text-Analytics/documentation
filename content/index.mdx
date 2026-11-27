@@ -1,0 +1,94 @@
+---
+title: Introduction
+description: Deploy the TRExt pipeline to turn clinical free text into standardised OMOP CDM data inside a Trusted Research Environment.
+---
+
+import { Callout, Cards } from 'nextra/components'
+
+<div className="trext-hero">
+  <span className="trext-hero__label">TRExt documentation</span>
+  <h1>Turn clinical free text into federation-ready OMOP data</h1>
+  <p>
+    How to deploy and run the TRExt pipeline: NLP extraction with CogStack, standardisation to the
+    OMOP Common Data Model, federated querying with 5-Safes TES, and CDISC SDTM views for clinical
+    trial contexts. All of it runs inside your Trusted Research Environment.
+  </p>
+  <div className="trext-hero__actions">
+    <a className="trext-btn trext-btn--primary" href="architecture">Pipeline architecture</a>
+    <a className="trext-btn trext-btn--ghost" href="nlp-pipeline">Start with the NLP pipeline →</a>
+  </div>
+</div>
+
+## What TRExt does
+
+Some of the richest health information sits in unstructured text such as discharge summaries,
+clinical letters and radiology reports, and Trusted Research Environments (TREs) rarely include it.
+TRExt adds a modular natural language processing (NLP) pipeline inside the TRE. The pipeline
+extracts clinical concepts from free text, links them to standard vocabularies such as SNOMED CT,
+and loads them into an **OMOP CDM v5.4** database alongside the structured data. Researchers at
+other institutions can then query that database through **5-Safes TES**, and patient-level data
+never leaves the TRE.
+
+TRExt is a [DARE UK](https://dareuk.org.uk) Next-Gen Catalyst project. For background on the
+project, its partners and public involvement work, see the
+[TRExt website](https://tre-text-analytics.github.io/).
+
+<Callout type="info">
+  The pipeline was demonstrated on **MIMIC-IV** discharge notes and structured data. The steps,
+  table names and record counts in these docs refer to that dataset. To use your own data, replace
+  the MIMIC-IV source tables and connection details with your own.
+</Callout>
+
+## The pipeline at a glance
+
+Each stage has its own section. Work through them in this order for a first deployment.
+
+<div className="trext-stages">
+  <a className="trext-stage" href="nlp-pipeline">
+    <strong>NLP extraction</strong>
+    <span>CogStack NiFi, OCR, MedCAT and medspaCy load NLP output into OMOP note_nlp staging.</span>
+  </a>
+  <a className="trext-stage" href="etl/carrot">
+    <strong>Structured ETL</strong>
+    <span>WhiteRabbit and Carrot map patient demographics to OMOP concepts.</span>
+  </a>
+  <a className="trext-stage" href="etl/python-etl">
+    <strong>Note NLP ETL</strong>
+    <span>The Python ETL moves SNOMED-coded NLP entities into the OMOP CDM.</span>
+  </a>
+  <a className="trext-stage" href="omop-appender">
+    <strong>Append OMOP data</strong>
+    <span>The OMOP Appender merges other OMOP sources on shared patient IDs.</span>
+  </a>
+  <a className="trext-stage" href="federated-analysis">
+    <strong>Federated analysis</strong>
+    <span>5-Safes TES lets approved researchers query the OMOP CDM remotely.</span>
+  </a>
+  <a className="trext-stage" href="cdisc-sdtm">
+    <strong>CDISC SDTM</strong>
+    <span>Unison maps OMOP to SDTM as virtual views or materialised tables.</span>
+  </a>
+</div>
+
+## Where to start
+
+<Cards num={2}>
+  <Cards.Card title="Architecture" href="/architecture" arrow>
+    How the components connect, and which data stores each stage reads and writes.
+  </Cards.Card>
+  <Cards.Card title="Quick reference" href="/quick-reference" arrow>
+    Default ports, hostnames, OpenSearch indexes, processor versions and file locations.
+  </Cards.Card>
+  <Cards.Card title="Deploy CogStack NiFi" href="/nlp-pipeline/deploy-cogstack" arrow>
+    Bring up NiFi, OCR, MedCAT and the databank Postgres with Docker.
+  </Cards.Card>
+  <Cards.Card title="Troubleshooting" href="/troubleshooting" arrow>
+    Fixes for missing processors, OpenSearch resets, skipped annotations and more.
+  </Cards.Card>
+</Cards>
+
+## Who these docs are for
+
+These docs are for TRE technical teams and data engineers who deploy and run the pipeline. They
+assume you can use Docker and a Linux shell, and have basic knowledge of PostgreSQL and the OMOP
+CDM. Apache NiFi experience helps, but every step in the NiFi UI is described.

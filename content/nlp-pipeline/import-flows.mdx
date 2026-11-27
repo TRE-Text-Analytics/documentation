@@ -1,0 +1,55 @@
+# Import and configure the flows
+
+Repeat these steps for each JSON file.
+
+1. **Import.** Drag the **Process Group** icon from the top toolbar onto the canvas. Click the upload icon next to the Name field, choose the `.json` file, then click **Add**.
+
+   ![Create Process Group dialog, with the upload icon for a flow definition](/images/nlp/ui-import-process-group.png)
+
+   _Create Process Group dialog, with the upload icon for a flow definition. Illustration, not a screenshot._
+
+2. **Re-enter the passwords.** Flow definitions never carry sensitive values. Open the group, right-click empty canvas → **Controller Services**, and fill in:
+
+   | Service or processor | Blank sensitive properties | In flows |
+   | --- | --- | --- |
+   | StandardSSLContextService | Keystore Password, Key Password, Truststore Password | 1 (two copies), 2, 3, 4, 5 |
+   | ElasticSearchClientServiceImpl | Password (user `admin`) | 1, 2, 3, 4, 5 |
+   | DBCPConnectionPool | Password (user `test`) | 1 (top group and the "Ingest free-text documents from DB" subgroup) |
+   | `OmopNoteNlpLoader` / `MedcatNoteNlpLoader` processor | Database Password | 4 / 5 |
+
+   ![Controller Services in flow 3 straight after import, before passwords are entered](/images/nlp/ui-controller-services.png)
+
+   _Controller Services in flow 3 straight after import, before passwords are entered. Illustration, not a screenshot._
+
+3. **Enable the services.** Enable each SSL Context Service first, because the Elasticsearch client depends on it. Then enable the Elasticsearch client, any DBCP pool and the record readers and writers. Every processor should now show a red stop square, not a yellow warning.
+4. **Check the Python processors.** A processor that shows as missing or ghosted means its `.py` file isn't installed, or is installed at a different version (see [Versions must match](/nlp-pipeline/install-files#versions-must-match)).
+5. **Don't start anything yet.** Each flow's section below lists what to check first. Imported processors start with no state, so GenerateTableFetch and ConsumeElasticsearch read their sources from the beginning.
+6. **Check the index names.** Each flow writes to, or reads from, the index names in the table in the [Overview](/nlp-pipeline). If you test with temporary names (for example `trext_medcat_annotations_dev`), change the reading flow to match, and switch both back before the full run.
+
+**With or without external services.** If a flow was exported *with* external services, it brings its own copy of "ElasticSearchClientServiceImpl - CogStack ES cluster" and its SSL Context Service. Importing several flows like that leaves several copies, and a password change then means updating each one. To keep a single copy:
+
+1. Create the client and SSL service once, at the top level of the canvas (right-click empty canvas at the root → Controller Services).
+2. Point each processor's **Client Service** at it.
+3. Delete the copies inside the groups.
+
+If a flow was exported *without* external services, NiFi links it to a compatible service in a parent group automatically, as long as there is exactly one. Otherwise the processor shows as invalid until you select one.
+
+To reuse the flows across environments, move hostnames, schemas and passwords into a **Parameter Context**. Use sensitive parameters for the passwords, and reference each parameter as `#{name}`.
+
+## How the flows read incrementally
+
+Each flow's first processor keeps a checkpoint in NiFi state, so it reads only what is new on each run. An imported flow has no state, so it starts from the beginning. To re-read everything later, stop the processor, right-click → **View State → Clear State**, and start it again.
+
+![How each flow remembers where it got to](/images/nlp/diagram-incremental-reading.png)
+
+Flows 2 and 3 track `indexed_at`, which flow 1 stamps on every document it writes. A note that flow 1 replaces (for example, the OCR version replacing the free-text one) gets a new `indexed_at`, so flows 2 and 3 process it again and overwrite their output for that note. If the new text gives a note fewer MedCAT annotations than before, the extra old annotations stay in `trext_medcat_annotations`.
+
+**Testing on a few patients.** To try flows 2 and 3 on a small subset first, add a second filter to Additional Filters on their ConsumeElasticsearch processors. For example, this reads about 0.1% of patients:
+
+```json
+[{"range": {"indexed_at": {"lt": "now-5m"}}}, {"range": {"subject_id": {"lt": 10010000}}}]
+```
+
+When the test is done, set Additional Filters back to the indexed_at filter alone, then **View State → Clear State** and start the processor again.
+
+**About the failure funnels.** Every flow sends failures to funnels with no outgoing connection, so failed FlowFiles wait there for you to inspect. Those queues have back pressure too (10,000 FlowFiles by default), and if one fills up, the processor feeding it stops. Check them now and then: inspect or replay what's there, then right-click the connection → **Empty Queue**.
