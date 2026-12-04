@@ -239,6 +239,28 @@ html.dark .trext-stage span {
   color: #a8a8b8;
 }
 
+/* Nextra Cards with text descriptions: Nextra 4 renders Card children above the
+   title with no padding (intended for banner images). Put the title first and
+   give both title and description consistent padding and hierarchy. */
+.nextra-card:has(> p) {
+  padding: 1.1rem 1.25rem;
+  gap: 0.4rem;
+}
+.nextra-card:has(> p) > span {
+  order: -1;
+  padding: 0;
+  font-size: 1rem;
+}
+.nextra-card:has(> p) > p {
+  margin: 0;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: var(--trext-grey-text);
+}
+html.dark .nextra-card:has(> p) > p {
+  color: #a8a8b8;
+}
+
 /* Figures: give diagrams a light frame so white PNGs sit well in dark mode */
 article img {
   border-radius: 8px;

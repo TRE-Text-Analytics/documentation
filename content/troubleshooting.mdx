@@ -21,10 +21,25 @@ one the flow expects.
 Keep exactly one file per processor class. If two files define the same class, NiFi lists the
 processor twice. See [Versions must match](/nlp-pipeline/install-files#versions-must-match).
 
+## NiFi fails to start (`NanoCPUs can not be set`) or MedCAT runs out of memory
+
+The default `workstation` resource profile targets high-core servers (20 CPUs for NiFi and
+`APP_BULK_NPROC=56` for MedCAT, which forks multiple copies of the ~5.4 GB SNOMED CT model). On a
+16–32 GB RAM / 4+ CPU core machine, start the stack with the `small` profile instead:
+
+```bash
+cd deploy
+make start-data-infra PROFILE=small
+```
+
+See [Quick start (sample data)](/nlp-pipeline/quick-start).
+
 ## Processors show yellow warnings after import
 
-Flow definitions never contain passwords. Re-enter the SSL Context Service, Elasticsearch client,
-DBCP pool and loader passwords, then enable the services (SSL Context first). See
+Flow definitions never contain passwords. Re-enter the SSL Context Service (`cogstackNifi` — note
+lowercase `f`, unlike the NiFi UI login `cogstackNiFi`), Elasticsearch client (`admin`), DBCP pool
+(`test`), and loader (`test`) passwords, then enable the services (SSL Context first). Remember to
+check **inside Flow 1's two nested subgroups** (OCR and free-text) as well. See
 [Import and configure the flows](/nlp-pipeline/import-flows).
 
 ## OpenSearch drops connections (`Connection reset`)

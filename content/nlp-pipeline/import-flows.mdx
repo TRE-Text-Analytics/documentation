@@ -1,6 +1,6 @@
 # Import and configure the flows
 
-Repeat these steps for each JSON file.
+Log in to NiFi (`https://<host>:8443/nifi`) and repeat these steps for each of the five flow JSON files from `cogstack-nifi/nifi/user_templates/flows/` in [cogstack_to_omop](https://github.com/TRE-Text-Analytics/cogstack_to_omop) (or `nifi/user_templates/flows/` in `cogstack_quick_start`).
 
 1. **Import.** Drag the **Process Group** icon from the top toolbar onto the canvas. Click the upload icon next to the Name field, choose the `.json` file, then click **Add**.
 
@@ -8,23 +8,26 @@ Repeat these steps for each JSON file.
 
    _Create Process Group dialog, with the upload icon for a flow definition. Illustration, not a screenshot._
 
-2. **Re-enter the passwords.** Flow definitions never carry sensitive values. Open the group, right-click empty canvas → **Controller Services**, and fill in:
+2. **Re-enter the passwords.** Imported flows always start with yellow warning icons (such as `Controller Service with ID ... is disabled`) because flow definitions never carry passwords. Open each group — **and also open Flow 1's two nested subgroups (OCR and free-text)** — right-click empty canvas → **Controller Services** (or right-click the Process Group → **Configure → Controller Services**), edit each service (`⋮` → **Edit**), and enter your deployment's credentials on the **Properties** tab:
 
-   | Service or processor | Blank sensitive properties | In flows |
-   | --- | --- | --- |
-   | StandardSSLContextService | Keystore Password, Key Password, Truststore Password | 1 (two copies), 2, 3, 4, 5 |
-   | ElasticSearchClientServiceImpl | Password (user `admin`) | 1, 2, 3, 4, 5 |
-   | DBCPConnectionPool | Password (user `test`) | 1 (top group and the "Ingest free-text documents from DB" subgroup) |
-   | `OmopNoteNlpLoader` / `MedcatNoteNlpLoader` processor | Database Password | 4 / 5 |
+   | Service or processor | Blank sensitive properties | Configured in | In flows |
+   | --- | --- | --- | --- |
+   | StandardSSLContextService | Keystore Password, Key Password, Truststore Password | `ES_CERTIFICATE_PASSWORD` in `security/env/certificates_elasticsearch.env` | 1 (two copies), 2, 3, 4, 5 |
+   | ElasticSearchClientServiceImpl | Password (`ELASTIC_USER`) | `security/env/users_elasticsearch.env` / `internal_users.yml` | 1, 2, 3, 4, 5 |
+   | DBCPConnectionPool | Password (Postgres user) | Your PostgreSQL credentials | 1 (top group and the "Ingest free-text documents from DB" subgroup) |
+   | `OmopNoteNlpLoader` / `MedcatNoteNlpLoader` processor | Database Password | Your PostgreSQL credentials | 4 / 5 |
+
+   *(For the demo passwords used in `cogstack_quick_start`, see [Quick start (sample data)](/nlp-pipeline/quick-start#import-and-configure-the-five-flows).)*
 
    ![Controller Services in flow 3 straight after import, before passwords are entered](/images/nlp/ui-controller-services.png)
 
    _Controller Services in flow 3 straight after import, before passwords are entered. Illustration, not a screenshot._
 
-3. **Enable the services.** Enable each SSL Context Service first, because the Elasticsearch client depends on it. Then enable the Elasticsearch client, any DBCP pool and the record readers and writers. Every processor should now show a red stop square, not a yellow warning.
-4. **Check the Python processors.** A processor that shows as missing or ghosted means its `.py` file isn't installed, or is installed at a different version (see [Versions must match](/nlp-pipeline/install-files#versions-must-match)).
-5. **Don't start anything yet.** Each flow's section below lists what to check first. Imported processors start with no state, so GenerateTableFetch and ConsumeElasticsearch read their sources from the beginning.
-6. **Check the index names.** Each flow writes to, or reads from, the index names in the table in the [Overview](/nlp-pipeline). If you test with temporary names (for example `trext_medcat_annotations_dev`), change the reading flow to match, and switch both back before the full run.
+3. **Check connection details.** Verify that the Postgres host and database in Flow 1's DBCP pools and the Flow 4/5 loader processors, the OpenSearch hosts in the Elasticsearch client, the certificate paths in the SSL Context Service, and the OCR and MedCAT URLs in the InvokeHTTP processors match your environment.
+4. **Enable the services.** Enable each **SSL Context Service** first (`⚡` / **Enable**), because the Elasticsearch client depends on it. Then enable the Elasticsearch client, any DBCP pool, and any remaining Record Readers/Writers. Remember to do this inside **Flow 1's two subgroups** as well. Once enabled, every yellow warning icon turns into a red stop square (ready to start).
+5. **Check the Python processors.** A processor that shows as missing or ghosted means its `.py` file isn't installed, or is installed at a different version (see [Versions must match](/nlp-pipeline/install-files#versions-must-match)).
+6. **Don't start anything yet.** Each flow's reference page lists what to check first. Imported processors start with no state, so GenerateTableFetch and ConsumeElasticsearch read their sources from the beginning.
+7. **Check the index and schema names.** The flows in `cogstack_to_omop` use the live names in the [Overview](/nlp-pipeline) (`trext_medcat_annotations`, `anthropometrics_bmi_medspacy`, `omop_temp`). If you test with temporary names (such as the `_dev` names used in [Quick start (sample data)](/nlp-pipeline/quick-start)), make sure the reading flow matches the writing flow, and switch both back before the full run.
 
 **With or without external services.** If a flow was exported *with* external services, it brings its own copy of "ElasticSearchClientServiceImpl - CogStack ES cluster" and its SSL Context Service. Importing several flows like that leaves several copies, and a password change then means updating each one. To keep a single copy:
 

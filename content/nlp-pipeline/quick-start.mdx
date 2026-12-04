@@ -1,0 +1,224 @@
+---
+title: Quick start (sample data)
+description: Test the TRExt CogStack NLP pipeline end to end on MIMIC-IV sample data using cogstack_quick_start.
+---
+
+import { Callout, Steps } from 'nextra/components'
+
+# Quick start (sample data)
+
+Use [cogstack_quick_start](https://github.com/TRE-Text-Analytics/cogstack_quick_start) to test,
+demo, or review the TRExt NLP pipeline end to end on a single machine using MIMIC-IV sample data.
+It mirrors the TRExt test installation with Apache NiFi 2, OpenSearch, a MIMIC-IV Postgres
+database, MedCAT, Tika OCR, JupyterLab, Label Studio, all five NiFi flows, custom processors,
+scripts, schemas, and demo configuration already in place.
+
+<Callout type="warning">
+  **For demos, training, and testing only — not for production.** The `.env` files, passwords, and
+  self-signed certificates committed in `cogstack_quick_start` are demo values and must never be
+  reused in a real deployment. For a production TRE deployment, follow
+  [Deploy CogStack NiFi](/nlp-pipeline/deploy-cogstack) and
+  [Install the external files](/nlp-pipeline/install-files) instead.
+</Callout>
+
+<Callout type="info">
+  **Test (`_dev`) names.** The five flow definitions bundled in `cogstack_quick_start` write to
+  `_dev` targets (`trext_medcat_annotations_dev`, `anthropometrics_bmi_medspacy_dev`, and
+  `omop_temp_dev`) so demos and tests cannot touch a live setup. See
+  [Moving from `_dev` to live names](#moving-from-_dev-to-live-names) below if you want to switch
+  them.
+</Callout>
+
+## Requirements
+
+### Machine and software
+
+- A Linux machine (or Linux VM) with **Docker** and the **Docker Compose plugin**, **GNU Make**,
+  and **git**.
+- **Resource profiles (`deploy/profiles/`):**
+  - `PROFILE=workstation` *(default)* — for high-core machines processing full datasets.
+  - `PROFILE=small` — for development, testing, or reviewing on a **16–32 GB RAM / 4+ CPU core**
+    machine (caps NiFi at 4 CPUs / 6 GB RAM and MedCAT at `APP_BULK_NPROC=1` so the ~5.4 GB SNOMED
+    CT model is not forked into OOM).
+- **Linux `vm.max_map_count`:** OpenSearch requires a higher memory-map limit than most Linux
+  defaults. Run this before starting the stack (and add `vm.max_map_count=262144` to
+  `/etc/sysctl.conf` to persist it):
+
+  ```bash
+  sudo sysctl -w vm.max_map_count=262144
+  ```
+
+### Data and model access
+
+A fresh clone will not start until you supply two credentialed/licensed items that are excluded
+from the repository:
+
+1. **MIMIC-IV and MIMIC-IV-Note** from [PhysioNet](https://physionet.org/). Each user needs
+   their own credentialed access (including required training) and must sign the data use
+   agreement. TRExt used **MIMIC-IV v3.1** and **MIMIC-IV-Note v2.2**. Never commit or share MIMIC
+   data or anything derived from it (including notebook outputs and Label Studio exports).
+2. **A MedCAT model pack (`.zip`).** TRExt used `v2_SNOMED2025`, which requires a SNOMED CT
+   licence and a UMLS API key to download. See the
+   [MedCAT documentation](https://docs.cogstack.org/projects/nlp/en/latest/) for available models.
+   The free MedMen demo model can be used to test the installation, though results will differ.
+
+## Setup steps
+
+<Steps>
+
+### Clone `cogstack_quick_start`
+
+```bash
+git clone https://github.com/TRE-Text-Analytics/cogstack_quick_start.git
+cd cogstack_quick_start
+```
+
+Demo `.env` files, resource profiles, self-signed certificates, custom Python processors, Groovy
+scripts, `document-mimic.avsc`, `cui_filter.txt`, `postgresql-42.7.7.jar`, and the five flow JSONs
+are all already in place in the mounted `nifi/` folders.
+
+### Add the MIMIC-IV data
+
+Download the `hosp` and `icu` modules (MIMIC-IV) and the `note` module (MIMIC-IV-Note) from
+PhysioNet, and place the `.csv.gz` files under `services/pgsamples/mimiciv/data/`:
+
+```text
+services/pgsamples/mimiciv/data/
+  hosp/   admissions.csv.gz, patients.csv.gz, diagnoses_icd.csv.gz, …
+  icu/    icustays.csv.gz, chartevents.csv.gz, …
+  note/   discharge.csv.gz, discharge_detail.csv.gz, radiology.csv.gz, radiology_detail.csv.gz
+```
+
+The loading scripts in `services/pgsamples/mimiciv/sql/` read every table in all three modules and
+stop at the first missing file, so all files must be present (both `.csv.gz` and uncompressed
+`.csv` are auto-detected by `init_db.sh`).
+
+<Callout type="info">
+  Postgres runs `services/pgsamples/init_db.sh` **only when the database volume is first created**.
+  If you add MIMIC-IV data after starting the stack, remove the samples volume and restart:
+
+  ```bash
+  cd deploy
+  make stop-samples
+  docker volume ls | grep samples-vol      # note the full volume name
+  docker volume rm <full volume name>
+  make start-samples
+  ```
+</Callout>
+
+### Add the MedCAT model pack
+
+Place your `.zip` model pack in `services/cogstack-nlp/medcat-service-notts/models/` (mounted at
+`/cat/models/` inside the container), and set `APP_MEDCAT_MODEL_PACK` in
+`services/cogstack-nlp/medcat-service-notts/env/app.env`:
+
+```env
+APP_MEDCAT_MODEL_PACK=/cat/models/mc_modelpack_snomed_int.zip
+```
+
+### Start the stack
+
+From `deploy/`:
+
+```bash
+cd deploy
+make start-data-infra                # high-core workstation (PROFILE=workstation by default)
+make start-data-infra PROFILE=small  # 16–32 GB RAM, 4+ cores (recommended for dev/testing)
+```
+
+Useful management commands from `deploy/`:
+
+```bash
+make stop-data-infra                 # stop everything (data is kept)
+make show-env                        # print the environment the services use
+make cleanup                         # WARNING: deletes Docker volumes, DBs, and OpenSearch indexes
+```
+
+`make start-data-infra` starts:
+
+| Make target | Containers | Purpose |
+| --- | --- | --- |
+| `start-nifi` | `cogstack-nifi`, `cogstack-nifi-nginx`, `cogstack-nifi-registry-flow` | NiFi 2 with its HTTPS proxy and registry |
+| `start-elastic` | `elasticsearch-1`, `elasticsearch-2`, `cogstack-kibana` | OpenSearch cluster and OpenSearch Dashboards |
+| `start-samples` | `cogstack-samples-db`, pgAdmin | Postgres with MIMIC-IV notes (`mimic` database) |
+| `start-medcat-service` | `cogstack-medcat-service-production` | Concept annotation (SNOMED CT) |
+| `start-ocr-services` | `ocr-service`, `ocr-service-text-only` | Text extraction from PDFs and images |
+| `start-jupyterlab` | JupyterLab | Notebooks (Ollama is optional via `make start-ollama`) |
+| `start-label-studio` | Label Studio | Annotation |
+
+Wait for MIMIC-IV to finish loading (this takes several hours for `chartevents` and `labevents`),
+and verify MedCAT is up:
+
+```bash
+docker logs -f cogstack-samples-db
+curl -s http://localhost:5555/api/info
+```
+
+### Populate `discharge_binary`
+
+On a fresh database volume, `services/pgsamples/init_db.sh` **automatically runs** both:
+
+- `services/pgsamples/mimiciv/sql/discharge_binary.sql` (`mimiciv_note.discharge_binary`)
+- `services/pgsamples/mimiciv/sql/omop_temp_dev.sql` (`omop_temp_dev` with `note`, `note_nlp`,
+  `note_nlp_relationship`, `note_nlp_relationship_part`, `bigint` concept IDs, and
+  `note_nlp_note_system_idx`)
+
+*(If you are reusing an existing database volume, run both SQL files manually against `mimic`.)*
+
+Once MIMIC-IV has loaded, open JupyterLab at `http://localhost:8890` (token/password `4dm1n!`),
+open `work/generate_mimic_iv_binary_samples.ipynb`, set `MODE = "new_sample"`, and run all cells.
+
+### Import and configure the five flows
+
+1. Open NiFi at `https://localhost:8443/nifi` (demo login `admin` / `cogstackNiFi`).
+2. Import each of the five JSON files from `nifi/user_templates/flows/` (**Process Group** icon →
+   upload icon next to Name → **Add**).
+3. Configure and enable **Controller Services** (imported flows start with yellow warning icons
+   because passwords are never stored in flow definitions):
+   - Open each flow — **and also open Flow 1's two nested subgroups (OCR and free-text)** — then
+     right-click empty canvas → **Controller Services**.
+   - Edit each service (`⋮` → **Edit**) and enter the demo passwords:
+     - **SSL Context Service** (keystore, key, truststore): `cogstackNifi` *(lowercase `f`, unlike
+       the NiFi UI login `cogstackNiFi`)*
+     - **Elasticsearch / OpenSearch Client**: `admin`
+     - **DBCPConnectionPool**: `test`
+     - **Flows 4 & 5 loader processors** (`Database Password` on the processor itself): `test`
+   - Enable the **SSL Context Service** first (`⚡` / **Enable**), then the Elasticsearch Client,
+     DBCPConnectionPool, and any remaining Record Readers/Writers. Yellow warning icons turn into
+     red stop squares when ready.
+
+### Run the flows in order
+
+1. Start **flow 1**. Wait until `discharge_summaries` has data.
+2. Start **flows 2 and 3** (optionally testing on a small `subject_id` subset first — see
+   [Run the pipeline](/nlp-pipeline/run)). The first time each Python processor runs, NiFi
+   pip-installs its dependencies (several minutes for medspaCy).
+3. Start **flows 4 and 5** once their source indexes (`anthropometrics_bmi_medspacy_dev` and
+   `trext_medcat_annotations_dev`) have data.
+
+</Steps>
+
+## Demo addresses and logins
+
+| Service | Host address | Inside Docker | Demo login |
+| --- | --- | --- | --- |
+| NiFi | `https://localhost:8443/nifi` | `nifi` | `admin` / `cogstackNiFi` |
+| OpenSearch | `https://localhost:9200` | `https://elasticsearch-1:9200`, `https://elasticsearch-2:9200` | `admin` / `admin` (`internal_users.yml`) |
+| OpenSearch Dashboards | `https://localhost:5601` | — | Same as OpenSearch |
+| Samples Postgres (`mimic`) | `localhost:5554` | `samples-db:5432` | `test` / `test` |
+| pgAdmin | `http://localhost:5566` | — | See `deploy/services.yml` |
+| MedCAT service | `http://localhost:5555` | `http://cogstack-medcat-service-production:5000` | None |
+| OCR service | `http://localhost:8090` (full), `http://localhost:8091` (text only) | `http://ocr-service:8090/api/process` | None |
+| JupyterLab | `http://localhost:8890` | — | Token/password `4dm1n!` |
+| Label Studio | `http://localhost:8700` | — | — |
+
+## Moving from `_dev` to live names
+
+If you want to run the `cogstack_quick_start` flows against the live names (`omop_temp`,
+`trext_medcat_annotations`, `anthropometrics_bmi_medspacy`), drop the `_dev` suffix in all four
+places:
+
+1. **Index** on Flow 2's `PutElasticsearchJson` (`trext_medcat_annotations_dev` → `trext_medcat_annotations`)
+2. **Index** on Flow 3's `PutElasticsearchRecord` (`anthropometrics_bmi_medspacy_dev` → `anthropometrics_bmi_medspacy`)
+3. **Index** on the `ConsumeElasticsearch` processors in Flows 4 and 5
+4. **Target Schema** on both loader processors in Flows 4 and 5 (`omop_temp_dev` → `omop_temp`)

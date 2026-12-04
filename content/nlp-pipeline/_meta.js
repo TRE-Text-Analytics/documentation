@@ -5,5 +5,6 @@ export default {
   'install-files': 'Install the external files',
   'import-flows': 'Import and configure the flows',
   run: 'Run the pipeline',
-  flows: 'Flow reference'
+  flows: 'Flow reference',
+  'quick-start': 'Quick start (sample data)'
 }

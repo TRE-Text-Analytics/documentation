@@ -12,12 +12,16 @@ each value.
 
 | Service | From the host | From inside Docker |
 | --- | --- | --- |
-| NiFi UI | `https://<host>:8443` (default login `admin` / `cogstackNiFi`) | — |
-| Tika OCR | `http://<host>:8090/api/process` | `http://ocr-service:8090/api/process` |
-| MedCAT | `https://<host>:5555` | `http://cogstack-medcat-service-production:5000` (as used by flow 2) |
-| Databank Postgres | `<host>:5558` | `cogstack-databank-db:5432` |
-| Source / staging Postgres (as used by the flows) | — | `samples-db:5432`, database `mimic`, user `test` |
-| OpenSearch | — | `https://elasticsearch-1:9200`, `https://elasticsearch-2:9200`, user `admin` |
+| NiFi UI | `https://<host>:8443/nifi` | `nifi` |
+| OpenSearch | `https://<host>:9200` | `https://elasticsearch-1:9200`, `https://elasticsearch-2:9200` |
+| OpenSearch Dashboards | `https://<host>:5601` | — |
+| Tika OCR | `http://<host>:8090` (full), `http://<host>:8091` (text only) | `http://ocr-service:8090/api/process` |
+| MedCAT | `http://<host>:5555` | `http://cogstack-medcat-service-production:5000` |
+| Postgres (as used by the flows) | `<host>:5554` (samples) or `<host>:5558` (databank) | `samples-db:5432` (or your Postgres host) |
+| JupyterLab (optional) | `http://<host>:8890` | — |
+| Label Studio (optional) | `http://<host>:8700` | — |
+
+*(For the demo logins and `_dev` names used in `cogstack_quick_start`, see [Quick start (sample data)](/nlp-pipeline/quick-start#demo-addresses-and-logins).)*
 
 ## Data stores
 

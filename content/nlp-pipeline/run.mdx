@@ -10,6 +10,14 @@ import { Callout, Steps } from 'nextra/components'
 Start the flows in dependency order. Each flow needs data in the index that the flow before it
 writes.
 
+<Callout type="info">
+  **First-run Python dependency install.** The first time each custom Python processor starts, NiFi
+  pip-installs its dependencies — this takes several minutes for `WeightBmiMedspacy` (medspaCy).
+  If you are running the [Quick start (sample data)](/nlp-pipeline/quick-start) stack, note that
+  its bundled flows write to `_dev` indexes (`trext_medcat_annotations_dev`,
+  `anthropometrics_bmi_medspacy_dev`) and `omop_temp_dev`.
+</Callout>
+
 <Steps>
 
 ### Start flow 1

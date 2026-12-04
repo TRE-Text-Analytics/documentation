@@ -1,6 +1,14 @@
+import { Callout } from 'nextra/components'
+
 # Install the external files
 
-A flow definition records only the *paths* and *processor versions* it uses, not the files themselves. Put every file below at exactly this path inside the NiFi container before importing. Otherwise the processors import as invalid, or as missing in the case of Python processors.
+<Callout type="info">
+  **Following the [Quick start (sample data)](/nlp-pipeline/quick-start) with `cogstack_quick_start`?**
+  All files listed below are already committed in `cogstack_quick_start/nifi/` and bind-mounted
+  into `cogstack-nifi`, so you can skip this page.
+</Callout>
+
+A flow definition records only the *paths* and *processor versions* it uses, not the files themselves. Put every file below at its mounted path before importing; otherwise the processors import as invalid, or as missing in the case of Python processors.
 
 | File | Used by | Path in the container |
 | --- | --- | --- |
@@ -15,54 +23,60 @@ A flow definition records only the *paths* and *processor versions* it uses, not
 | `cui_filter.txt` | Flow 5 | `/opt/nifi/user_scripts/` |
 | `postgresql-42.7.7.jar` (JDBC driver) | Flow 1 | `/opt/nifi/drivers/` |
 
-**Flow 1's scripts and schema must be the combined-output versions** (November 2026). They write the same fields as `mimiciv_note.discharge`, plus the OCR metadata. Older versions write `doc_id` and `doc_text` and fail with the current flow. These files, `discharge_binary.sql` and the sample generator notebook are in the `files/` folder next to this guide, together with `medcat_omop_note_nlp_loader.py` 1.3.0 for flow 5.
+**Flow 1's scripts and schema must be the combined-output versions** (November 2026). They write the same fields as `mimiciv_note.discharge`, plus the OCR metadata. Older versions write `doc_id` and `doc_text` and fail with the current flow. All the files in the table are in the [`cogstack-nifi/`](https://github.com/TRE-Text-Analytics/cogstack_to_omop/tree/main/cogstack-nifi) folder of `cogstack_to_omop` (and already in place under `nifi/` in `cogstack_quick_start`).
 
 **File names and processor names differ.** NiFi identifies a Python processor by the class name inside the file (`WeightBmiMedspacy`, `OmopNoteNlpLoader`, `MedcatNoteNlpLoader`), not by the file name. That class name is what you search for in the Add Processor dialog and what the flow definitions refer to. It's also the name of each processor's dependency folder under `/opt/nifi/user_scripts/extensions/`. Keep exactly one file per processor in the extensions folder. If a renamed copy and an old copy both define the same class, NiFi lists the processor twice.
 
 ![Where the external files go, and the dependency folders NiFi creates](/images/nlp/diagram-install-layout.png)
 
-## Step 1: Check what's already there
+## Step 1: Copy the files into the repository's `nifi/` folders
+
+`deploy/services.yml` bind-mounts all four container folders from the host, so copy the files on the host rather than with `docker cp`. Files placed in the host folders survive `make start-nifi`, which recreates the NiFi container (`--force-recreate`).
+
+| Container path | Host folder (from `deploy/`) |
+| --- | --- |
+| `/opt/nifi/nifi-current/python_extensions/` | `../nifi/user_python_extensions/` |
+| `/opt/nifi/user_scripts/` | `../nifi/user_scripts/` |
+| `/opt/nifi/user_schemas/` | `../nifi/user_schemas/` |
+| `/opt/nifi/drivers/` | `../nifi/drivers/` |
+
+From `deploy/`, with the files from `cogstack_to_omop/cogstack-nifi/` in `$SRC`:
+
+```bash
+# Python processors
+cp $SRC/nifi/user_python_extensions/weight_and_bmi_medspacy_extraction.py \
+   $SRC/nifi/user_python_extensions/omop_note_nlp_loader.py \
+   $SRC/nifi/user_python_extensions/medcat_omop_note_nlp_loader.py \
+   ../nifi/user_python_extensions/
+
+# Groovy scripts and CUI filter
+cp $SRC/nifi/user_scripts/prepare-db-record-for-tika-request-single-mimic.groovy \
+   $SRC/nifi/user_scripts/parse-tika-response-single-mimic.groovy \
+   $SRC/nifi/user_scripts/parse-tika-result-json-to-avro-mimic.groovy \
+   $SRC/nifi/user_scripts/cui_filter.txt \
+   ../nifi/user_scripts/
+
+# Avro schema and JDBC driver
+cp $SRC/nifi/user_schemas/document-mimic.avsc ../nifi/user_schemas/
+cp $SRC/nifi/drivers/postgresql-42.7.7.jar ../nifi/drivers/
+
+# Make everything readable by the NiFi user (UID 1000 by default)
+chmod -R a+rX ../nifi/user_python_extensions ../nifi/user_scripts ../nifi/user_schemas ../nifi/drivers
+```
+
+Check that the container sees them:
 
 ```bash
 docker exec cogstack-nifi bash -c 'ls -l /opt/nifi/nifi-current/python_extensions /opt/nifi/user_scripts /opt/nifi/user_schemas /opt/nifi/drivers'
 ```
 
-## Step 2: Find out which folders are mounted from the host
+## Step 2: Restart NiFi and let the Python dependencies install
 
 ```bash
-docker inspect cogstack-nifi --format '{{range .Mounts}}{{.Source}} -> {{.Destination}}{{"\n"}}{{end}}'
+docker restart cogstack-nifi     # or: make start-nifi
 ```
 
-CogStack normally mounts `user_scripts`, `user_schemas` and `security` from the host. If a folder is mounted, copy files into its **host** folder instead, so they survive the container being recreated. A file copied with `docker cp` into a folder that isn't mounted is lost when the container is rebuilt.
-
-## Step 3: Copy the files in
-
-```bash
-# Python processors
-docker cp weight_and_bmi_medspacy_extraction.py cogstack-nifi:/opt/nifi/nifi-current/python_extensions/
-docker cp omop_note_nlp_loader.py                cogstack-nifi:/opt/nifi/nifi-current/python_extensions/
-docker cp medcat_omop_note_nlp_loader.py         cogstack-nifi:/opt/nifi/nifi-current/python_extensions/
-
-# Groovy scripts, CUI filter, Avro schema, JDBC driver
-docker cp prepare-db-record-for-tika-request-single-mimic.groovy cogstack-nifi:/opt/nifi/user_scripts/
-docker cp parse-tika-response-single-mimic.groovy                 cogstack-nifi:/opt/nifi/user_scripts/
-docker cp parse-tika-result-json-to-avro-mimic.groovy             cogstack-nifi:/opt/nifi/user_scripts/
-docker cp cui_filter.txt                                          cogstack-nifi:/opt/nifi/user_scripts/
-docker exec -u 0 cogstack-nifi mkdir -p /opt/nifi/user_schemas /opt/nifi/drivers
-docker cp document-mimic.avsc     cogstack-nifi:/opt/nifi/user_schemas/
-docker cp postgresql-42.7.7.jar   cogstack-nifi:/opt/nifi/drivers/
-
-# Make everything readable by the NiFi user
-docker exec -u 0 cogstack-nifi chmod -R a+rX /opt/nifi/nifi-current/python_extensions /opt/nifi/user_scripts /opt/nifi/user_schemas /opt/nifi/drivers
-```
-
-## Step 4: Restart NiFi and let the Python dependencies install
-
-```bash
-docker restart cogstack-nifi
-```
-
-NiFi discovers the new Python processors when it starts. The first time each processor is used, NiFi pip-installs its dependencies into `/opt/nifi/user_scripts/extensions/<Processor>/<version>/`:
+NiFi discovers the new Python processors when it starts. The first time each processor is used, NiFi pip-installs its dependencies into `/opt/nifi/user_scripts/extensions/<Processor>/<version>/` (`../nifi/user_scripts/extensions/` on the host, so they also survive container recreation):
 
 - `WeightBmiMedspacy` installs medspaCy, spaCy and a NumPy version below 2. This takes several minutes.
 - The two loaders install only `psycopg2-binary`.

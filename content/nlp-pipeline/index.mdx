@@ -7,18 +7,26 @@ import { Callout, Steps } from 'nextra/components'
 
 # NLP pipeline overview
 
-The NLP stage runs on [CogStack NiFi](https://github.com/CogStack/CogStack-NiFi) as five Apache NiFi
-2.7.2 flow definitions. Together they take MIMIC-IV discharge notes from Postgres, index them in one
+The NLP stage runs on [CogStack NiFi](https://github.com/CogStack/CogStack-NiFi) as five Apache
+NiFi 2.7.2 flow definitions. Together they take discharge notes from Postgres, index them in one
 OpenSearch index (`discharge_summaries`), run two NLP pipelines over that index (MedCAT and
 medspaCy), and load the results into the OMOP staging schema `omop_temp`.
 
 Four of the flows use custom Python processors (five in total), and flow 1 uses three Groovy
-scripts. These files aren't inside the flow definitions, so you install them before importing the
-flows.
+scripts. None of these files are inside the flow definitions, so you install them into your
+CogStack-NiFi deployment before importing the flows.
 
 <Callout type="info">
-  The flow definitions, custom processors, scripts and the original setup guide are in the
-  [CogStackToOMOP](https://github.com/TRE-Text-Analytics/CogStackToOMOP) repository.
+  The five flow definitions, custom Python processors, Groovy scripts, Avro schema, CUI filter,
+  and setup notes are in the
+  [cogstack_to_omop](https://github.com/TRE-Text-Analytics/cogstack_to_omop) repository.
+</Callout>
+
+<Callout type="tip">
+  **Just want to test the pipeline on MIMIC-IV sample data?** Follow
+  [Quick start (sample data)](/nlp-pipeline/quick-start) using `cogstack_quick_start` — it comes
+  with all five flows, custom processors, and a demo configuration pre-installed. The main guide
+  below is for deploying into your own CogStack-NiFi environment.
 </Callout>
 
 ![Data lineage across the five flows](/images/nlp/lineage.png)
@@ -53,18 +61,19 @@ pipeline in this order:
 
 ### Deploy CogStack NiFi
 
-Bring up NiFi, the OCR and MedCAT services and the databank Postgres.
-See [Deploy CogStack NiFi](/nlp-pipeline/deploy-cogstack).
+Bring up NiFi, OpenSearch, the OCR and MedCAT services, and Postgres, and generate your OpenSearch
+certificates and credentials. See [Deploy CogStack NiFi](/nlp-pipeline/deploy-cogstack).
 
 ### Check the prerequisites
 
-Hostnames, certificates, credentials and the OMOP staging tables.
+Verify hostnames, OpenSearch certificates, credentials, and the `omop_temp` staging tables.
 See [Before you start](/nlp-pipeline/before-you-start).
 
 ### Install the external files
 
-Copy the custom Python processors, Groovy scripts, Avro schema, CUI filter and JDBC driver into the
-NiFi container. See [Install the external files](/nlp-pipeline/install-files).
+Copy the custom Python processors, Groovy scripts, Avro schema, CUI filter, and JDBC driver from
+`cogstack_to_omop` into your CogStack-NiFi host-mounted `nifi/` folders.
+See [Install the external files](/nlp-pipeline/install-files).
 
 ### Import and configure the five flows
 
