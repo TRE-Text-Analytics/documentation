@@ -20,6 +20,9 @@ MedCAT NLP service, and PostgreSQL, all orchestrated with Docker Compose and `ma
 
 ## Prerequisites
 
+Make sure you have completed [Before you start](/prerequisites) (including your SNOMED CT licence /
+UMLS API key for MedCAT and the destination OMOP CDM database). Specifically for CogStack NiFi:
+
 - **Linux host or VM** with Docker and the Docker Compose plugin, GNU Make, `git`, and `git-lfs`.
 - **Memory & CPU:** Allow at least 16 GB RAM for testing (OpenSearch reserves 2 GB per node for
   two nodes, NiFi up to 2–8 GB, plus Postgres, MedCAT, and OCR). Production throughput benefits
@@ -137,24 +140,6 @@ APP_MEDCAT_MODEL_PACK=/cat/models/mc_modelpack_snomed_int.zip
 Leave `APP_MODEL_CUI_FILTER_PATH` empty — Flow 5 performs CUI filtering in NiFi using
 `/opt/nifi/user_scripts/cui_filter.txt`.
 
-### Initialise the OMOP staging schema (`omop_temp`)
-
-Before Flows 4 and 5 run, your target PostgreSQL database must have the `omop_temp` schema with:
-
-- `note`, `note_nlp`, `note_nlp_relationship`, and `note_nlp_relationship_part`
-- `note_nlp_concept_id` and `note_nlp_source_concept_id` typed as **`bigint`**
-- The duplicate-check index used by both loader processors:
-
-  ```sql
-  CREATE INDEX IF NOT EXISTS note_nlp_note_system_idx
-    ON omop_temp.note_nlp (note_id, nlp_system);
-  ```
-
-If you are also ingesting binary PDF/DOCX documents through Flow 1's OCR branch, create the
-`discharge_binary` table using `cogstack-nifi/services/pgsamples/mimiciv/sql/discharge_binary.sql`
-from [cogstack_to_omop](https://github.com/TRE-Text-Analytics/cogstack_to_omop) (or point Flow 1
-at your own binary documents table).
-
 ### Start the stack
 
 From `deploy/`, start the services the five flows need:
@@ -175,6 +160,25 @@ Each component also has its own target if you want to start or restart services 
 | `start-ocr-services` | `ocr-service`, `ocr-service-text-only` | Flow 1 |
 
 To stop the stack without removing data, run `make stop-data-infra`.
+
+### Initialise the OMOP staging schema (`omop_temp`)
+
+Once PostgreSQL is running (or on your existing external PostgreSQL server), create the `omop_temp`
+staging schema before Flows 4 and 5 run. It must contain:
+
+- `note`, `note_nlp`, `note_nlp_relationship`, and `note_nlp_relationship_part`
+- `note_nlp_concept_id` and `note_nlp_source_concept_id` typed as **`bigint`**
+- The duplicate-check index used by both loader processors:
+
+  ```sql
+  CREATE INDEX IF NOT EXISTS note_nlp_note_system_idx
+    ON omop_temp.note_nlp (note_id, nlp_system);
+  ```
+
+If you are also ingesting binary PDF/DOCX documents through Flow 1's OCR branch, create the
+`discharge_binary` table using `cogstack-nifi/services/pgsamples/mimiciv/sql/discharge_binary.sql`
+from [cogstack_to_omop](https://github.com/TRE-Text-Analytics/cogstack_to_omop) (or point Flow 1
+at your own binary documents table).
 
 ### Verify the services
 
@@ -208,5 +212,5 @@ curl -s http://localhost:5555/api/info
 
 ## Next step
 
-Work through the [Before you start](/nlp-pipeline/before-you-start) checklist, then
+Work through the [Pre-import checklist](/nlp-pipeline/pre-import-checklist), then
 [Install the external files](/nlp-pipeline/install-files).

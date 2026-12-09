@@ -15,9 +15,17 @@ data is already linked to an OMOP vocabulary.
 | Patient demographics from the source schema (gender, ethnicity and so on) | No. Source values must be mapped to OMOP concepts | WhiteRabbit → Carrot Mapper → Carrot Transform |
 | NLP entities in `note_nlp` staging | Yes. MedCAT and medspaCy output already carries SNOMED CT identifiers | Python ETL |
 
-Both routes write to the same OMOP CDM v5.4 database. Set that database up first (see
-[Prepare the OMOP CDM database](/etl/python-etl#prepare-the-omop-cdm-database)), because the
-Carrot output is imported into it too.
+Both routes write to the same destination **OMOP CDM v5.4** database, which should already be set
+up with the Athena vocabularies (see
+[Prepare the destination OMOP CDM database](/prerequisites#prepare-the-destination-omop-cdm-database)).
+Both routes also use scripts from the
+[TRExt_ETL](https://github.com/TRE-Text-Analytics/TRExt_ETL) repository (`make_wr_csv.py` for
+Carrot and `ETL.py` for the Python ETL), so clone it before starting:
+
+```bash
+git clone https://github.com/TRE-Text-Analytics/TRExt_ETL
+cd TRExt_ETL
+```
 
 <Cards num={2}>
   <Cards.Card title="Carrot: structured data" href="/etl/carrot" arrow>
@@ -25,6 +33,7 @@ Carrot output is imported into it too.
     table with Carrot Transform.
   </Cards.Card>
   <Cards.Card title="Python ETL: note NLP data" href="/etl/python-etl" arrow>
-    Set up the OMOP CDM v5.4 database and Athena vocabularies, then run the TRExt Python ETL.
+    Configure the database connections and run the TRExt Python ETL to load SNOMED-coded NLP
+    entities into the OMOP CDM.
   </Cards.Card>
 </Cards>

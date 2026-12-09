@@ -28,8 +28,14 @@ machine needs at least:
 | Container runtime | OCI-compliant container runtime (Docker, Podman, Kubernetes) |
 | Database access | PostgreSQL 14+ |
 
-You also need [WhiteRabbit](https://github.com/ohdsi/whiterabbit) to produce a scan report of the
-source patient demographic data.
+You also need:
+
+- Your destination **OMOP CDM v5.4** database ready (see
+  [Prepare the destination OMOP CDM database](/prerequisites#prepare-the-destination-omop-cdm-database)).
+- The [TRExt_ETL](https://github.com/TRE-Text-Analytics/TRExt_ETL) repository cloned (for
+  `src/make_wr_csv.py`).
+- [WhiteRabbit](https://github.com/ohdsi/whiterabbit) to produce a scan report of the source
+  patient demographic data.
 
 ## Steps
 
@@ -52,6 +58,12 @@ mapping, such as a new ethnicity category.
 Open Carrot Mapper at the URL you configured (see
 [Carrot Mapper configuration](https://carrot.ac.uk/mapper/deployment/configuration)). Upload the
 scan report and map each source value to an OMOP concept, then export the mapping rules as JSON.
+
+<Callout type="warning">
+  If you plan to merge additional structured OMOP data later with the
+  [OMOP Appender](/omop-appender), make sure `person_source_value` maps to the **same patient
+  identifier** used in your other OMOP CDM database.
+</Callout>
 
 For a step-by-step mapping tutorial, see the
 [Carrot ETL workflow](https://carrot.ac.uk/carrot_etl_workflow).

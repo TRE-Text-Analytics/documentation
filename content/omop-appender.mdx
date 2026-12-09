@@ -7,17 +7,21 @@ import { Callout, Steps } from 'nextra/components'
 
 # Appending OMOP data
 
-To show NLP-derived and structured data side by side, TRExt combines its OMOP CDM with a second
-OMOP database built from the structured MIMIC-IV tables.
+To combine NLP-derived clinical entities with structured EHR data in one OMOP CDM, TRExt uses the
+OMOP Appender to merge records from a second OMOP CDM database into the destination OMOP CDM.
 
-## Structured MIMIC-IV data source
+## Structured OMOP data source
 
-TRExt used the [MIMIC-IV](https://physionet.org/content/mimiciv/) dataset to demonstrate the
-pipeline. You must complete a short training course before you can download and use it.
-
-With the MIMIC-IV CSV files downloaded, build the structured OMOP CDM with
-[dbt_mimic_omop](https://github.com/CogStack/dbt_mimic_omop). Use the same Athena vocabulary files
-as in [Prepare the OMOP CDM database](/etl/python-etl#prepare-the-omop-cdm-database).
+- **In a production TRE:** Point the OMOP Appender at your own existing structured OMOP CDM v5.4
+  database. If you do not have a separate structured OMOP database to merge, you can skip this
+  stage and move straight to [Federated analysis](/federated-analysis) or
+  [CDISC SDTM virtualisation](/cdisc-sdtm).
+- **In the TRExt demo (MIMIC-IV):** Build the structured MIMIC-IV OMOP CDM from your downloaded
+  MIMIC-IV CSV files (see [Before you start](/prerequisites#required-for-the-trext-demo-only))
+  using [dbt_mimic_omop](https://github.com/CogStack/dbt_mimic_omop). Load the exact same Athena
+  vocabulary files as in
+  [Prepare the destination OMOP CDM database](/prerequisites#prepare-the-destination-omop-cdm-database)
+  so both databases share concept IDs.
 
 ## OMOP Appender
 

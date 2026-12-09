@@ -4,6 +4,7 @@ export default {
     theme: { copyPage: false, breadcrumb: false }
   },
   architecture: 'Architecture',
+  prerequisites: 'Before you start',
   'quick-reference': 'Quick reference',
   '-- pipeline': {
     type: 'separator',

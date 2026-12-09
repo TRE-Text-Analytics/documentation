@@ -1,0 +1,135 @@
+---
+title: Before you start
+description: Licences, data access, infrastructure requirements, and OMOP CDM v5.4 database setup needed before deploying the TRExt pipeline.
+---
+
+import { Callout, Steps } from 'nextra/components'
+
+# Before you start
+
+Work through this page before deploying the pipeline. Several requirements — such as dataset
+credentialing, terminology licences, and setting up the destination OMOP CDM database — have
+external lead times or are shared across multiple stages.
+
+## Demo vs. production deployment
+
+TRExt can be run in two ways:
+
+| Aspect | TRExt demo (`cogstack_quick_start`) | Production TRE deployment |
+| --- | --- | --- |
+| **Purpose** | Testing, demos, and review on a single machine | Deploying inside a real Trusted Research Environment |
+| **Source clinical notes** | MIMIC-IV & MIMIC-IV-Note loaded into a local Postgres container | Your own EHR database and tables |
+| **CogStack NiFi setup** | Pre-configured stack with demo credentials, self-signed certs, and `_dev` targets ([Quick start](/nlp-pipeline/quick-start)) | Your own CogStack NiFi deployment with production credentials and certificates ([Deploy CogStack NiFi](/nlp-pipeline/deploy-cogstack)) |
+| **Structured OMOP data (optional)** | Built from MIMIC-IV CSVs using `dbt_mimic_omop` and merged with the [OMOP Appender](/omop-appender) | Your own existing structured OMOP CDM (or skip the Appender if not needed) |
+
+## Licences, accounts, and data access
+
+Arrange these before you begin deploying:
+
+### Required for all deployments
+
+- **SNOMED CT licence and UMLS API key:** Required to download the MedCAT model pack TRExt used
+  (`v2_SNOMED2025`). See the
+  [MedCAT documentation](https://docs.cogstack.org/projects/nlp/en/latest/) for available models.
+  *(For testing an installation only, you can use the free MedMen demo model, though clinical
+  results will differ.)*
+- **OHDSI Athena account:** Required to download the OMOP CDM vocabularies below from
+  [Athena](https://athena.ohdsi.org/vocabulary/list), including restricted vocabularies such as
+  SNOMED CT.
+
+### Required for the TRExt demo only
+
+- **MIMIC-IV and MIMIC-IV-Note access from [PhysioNet](https://physionet.org/):** If you are
+  running the TRExt demo rather than connecting your own EHR data, each user needs their own
+  credentialed PhysioNet account, must complete the required training course, and must sign the
+  data use agreement. TRExt used **MIMIC-IV v3.1** and **MIMIC-IV-Note v2.2**. Never commit or
+  share MIMIC data or anything derived from it (including notebook outputs and Label Studio
+  exports).
+
+### Optional downstream stages
+
+Only needed if you plan to deploy the final two stages:
+
+- **Federated analysis ([5-Safes TES](/federated-analysis)):** Requires institutional coordination
+  to set up the external submission layer and the TRE layer.
+- **CDISC SDTM virtualisation ([Unison](/cdisc-sdtm)):** Requires a Unison account and API key,
+  CDISC Controlled Terminology, and a MedDRA licence (TRExt used version 29.0). For regulatory
+  validation, you also need Pinnacle 21 Community (Docker) and Python 3 with `pandas` and
+  `pyreadstat`.
+
+## Infrastructure and software
+
+Plan your host environment to cover all stages you intend to run:
+
+- **Linux host or VM** with **Docker**, the **Docker Compose plugin**, **GNU Make**, **`git`**,
+  and **`git-lfs`**.
+- **Linux `vm.max_map_count`:** OpenSearch requires a higher memory-map limit than most Linux
+  defaults. Set it before starting CogStack (and add `vm.max_map_count=262144` to
+  `/etc/sysctl.conf` to persist it):
+
+  ```bash
+  sudo sysctl -w vm.max_map_count=262144
+  ```
+
+- **CPU and memory:**
+  - **CogStack NiFi stack:** At least **16–32 GB RAM and 4+ CPU cores** for testing (using
+    `PROFILE=small` in `cogstack_quick_start`). Full-dataset or production throughput benefits from
+    a higher-core workstation or server.
+  - **Carrot (structured ETL):** At least **4 vCPUs and 16 GB RAM**, with an OCI-compliant
+    container runtime (Docker, Podman, or Kubernetes).
+- **PostgreSQL 14+:** Needed for the source/staging database (`omop_temp`) and the destination OMOP
+  CDM v5.4 database.
+- **Additional tools for the ETL stages:**
+  - [WhiteRabbit](https://github.com/ohdsi/whiterabbit) to scan patient demographic tables for
+    Carrot.
+  - **Python 3** to run the [TRExt_ETL](https://github.com/TRE-Text-Analytics/TRExt_ETL) scripts
+    and [OMOP_Appender](https://github.com/TRE-Text-Analytics/OMOP_Appender).
+
+## Prepare the destination OMOP CDM database
+
+Both ETL routes ([Carrot](/etl/carrot) for patient demographics and the
+[Python ETL](/etl/python-etl) for NLP entities) write into the same destination **OMOP CDM v5.4**
+database, and the [OMOP Appender](/omop-appender) merges additional structured data into it. Set
+this database up before you start running the pipeline.
+
+<Callout type="info">
+  **Destination OMOP CDM vs. `omop_temp` staging:** The database you create here is the final
+  **OMOP CDM v5.4** target. During the [NLP pipeline](/nlp-pipeline) stage, you will also
+  initialise a separate **`omop_temp` staging schema** that holds raw `note_nlp` output before the
+  Python ETL moves it into the OMOP CDM.
+</Callout>
+
+<Steps>
+
+### Create the OMOP CDM v5.4 schema
+
+Follow the official OHDSI instructions for
+[OMOP CDM v5.4.3](https://github.com/OHDSI/CommonDataModel/releases/tag/v5.4.3) to create the
+database and tables in PostgreSQL.
+
+### Download and load the Athena vocabularies
+
+Download these vocabularies from [Athena](https://athena.ohdsi.org/vocabulary/list) and load them
+into your OMOP CDM database. Using the same list gives you the same vocabulary setup as TRExt:
+
+| | | |
+| --- | --- | --- |
+| SNOMED | ICD10 | ICD10PCS |
+| MeSH | Gender | Ethnicity |
+| NHS Ethnic Category | NHS Place of Service | UK Biobank |
+| Cancer Modifier | OMOP Genomic | OMOP Invest Drug |
+| Provider | Supplier | |
+
+</Steps>
+
+<Callout type="info">
+  Keep the downloaded Athena vocabulary files. If you also build a structured MIMIC-IV OMOP
+  database for the demo (see [Appending OMOP data](/omop-appender)), load the exact same
+  vocabulary files into it so that both databases share concept IDs.
+</Callout>
+
+## Next step
+
+- **Running the TRExt demo on MIMIC-IV?** Go to
+  [Quick start (sample data)](/nlp-pipeline/quick-start).
+- **Deploying into your own TRE?** Go to [Deploy CogStack NiFi](/nlp-pipeline/deploy-cogstack).

@@ -36,11 +36,12 @@ See [Quick start (sample data)](/nlp-pipeline/quick-start).
 
 ## Processors show yellow warnings after import
 
-Flow definitions never contain passwords. Re-enter the SSL Context Service (`cogstackNifi` — note
-lowercase `f`, unlike the NiFi UI login `cogstackNiFi`), Elasticsearch client (`admin`), DBCP pool
-(`test`), and loader (`test`) passwords, then enable the services (SSL Context first). Remember to
-check **inside Flow 1's two nested subgroups** (OCR and free-text) as well. See
-[Import and configure the flows](/nlp-pipeline/import-flows).
+Flow definitions never contain passwords. Re-enter the SSL Context Service, Elasticsearch client,
+DBCP pool, and loader passwords for your deployment, then enable the services (SSL Context first).
+Remember to check **inside Flow 1's two nested subgroups** (OCR and free-text) as well. For the
+`cogstack_quick_start` demo stack, the default passwords are `cogstackNifi` (SSL Context — note
+lowercase `f`, unlike the NiFi UI login `cogstackNiFi`), `admin` (Elasticsearch client), and
+`test` (DBCP pool and loaders). See [Import and configure the flows](/nlp-pipeline/import-flows).
 
 ## OpenSearch drops connections (`Connection reset`)
 

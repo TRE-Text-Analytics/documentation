@@ -14,8 +14,8 @@ import { Callout, Cards } from 'nextra/components'
     trial contexts. All of it runs inside your Trusted Research Environment.
   </p>
   <div className="trext-hero__actions">
-    <a className="trext-btn trext-btn--primary" href="architecture">Pipeline architecture</a>
-    <a className="trext-btn trext-btn--ghost" href="nlp-pipeline">Start with the NLP pipeline →</a>
+    <a className="trext-btn trext-btn--primary" href="prerequisites">Before you start</a>
+    <a className="trext-btn trext-btn--ghost" href="architecture">Pipeline architecture →</a>
   </div>
 </div>
 
@@ -73,14 +73,14 @@ Each stage has its own section. Work through them in this order for a first depl
 ## Where to start
 
 <Cards num={2}>
+  <Cards.Card title="Before you start" href="/prerequisites" arrow>
+    Licences, MIMIC-IV demo access, infrastructure requirements, and OMOP CDM v5.4 database setup.
+  </Cards.Card>
   <Cards.Card title="Architecture" href="/architecture" arrow>
     How the components connect, and which data stores each stage reads and writes.
   </Cards.Card>
   <Cards.Card title="Quick reference" href="/quick-reference" arrow>
     Default ports, hostnames, OpenSearch indexes, processor versions and file locations.
-  </Cards.Card>
-  <Cards.Card title="Deploy CogStack NiFi" href="/nlp-pipeline/deploy-cogstack" arrow>
-    Bring up NiFi, OpenSearch, MedCAT, OCR and MIMIC-IV Postgres with Docker.
   </Cards.Card>
   <Cards.Card title="Troubleshooting" href="/troubleshooting" arrow>
     Fixes for missing processors, OpenSearch resets, skipped annotations and more.

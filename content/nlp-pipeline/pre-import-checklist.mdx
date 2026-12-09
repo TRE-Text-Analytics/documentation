@@ -1,4 +1,11 @@
-# Before you start
+---
+title: Pre-import checklist
+description: Verify your running CogStack NiFi deployment, hostnames, certificates, credentials, and omop_temp staging tables before importing the flows.
+---
+
+# Pre-import checklist
+
+Complete this checklist after deploying CogStack NiFi and before importing the five flow definitions. For upfront licences, dataset access, and destination OMOP CDM setup, see [Before you start](/prerequisites).
 
 The flows were exported from NiFi **2.7.2** running in the CogStack NiFi container (`cogstack-nifi`). Import them into the same NiFi version. A different 2.x version usually works, but the standard processors may show version warnings until you change them.
 
