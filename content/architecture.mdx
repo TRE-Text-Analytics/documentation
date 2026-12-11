@@ -20,14 +20,15 @@ flowchart TB
   STG[("omop_temp<br/>note_nlp staging")]
   CAR["<b>2a · Carrot</b><br/>WhiteRabbit → Mapper → Transform"]
   PY["<b>2b · Python ETL</b><br/>SNOMED-coded NLP entities"]
+  SOMOP[("OMOP CDM v5.3")]
   OMOP[("OMOP CDM v5.4")]
-  APP["<b>3 · OMOP Appender</b><br/>structured MIMIC-IV OMOP"]
+  APP["<b>3 · OMOP Appender</b><br/>Appends structured OMOP data"]
   TES["<b>4 · 5-Safes TES</b><br/>federated analysis"]
   UNI["<b>5 · Unison</b><br/>CDISC SDTM views / tables"]
 
   SRC --> NLP --> STG --> PY --> OMOP
   SRC -- demographics --> CAR --> OMOP
-  APP --> OMOP
+  SOMOP -- structured OMOP --> APP -- append --> OMOP
   OMOP --> TES
   OMOP --> UNI
 ```
