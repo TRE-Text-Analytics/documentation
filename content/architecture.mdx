@@ -31,6 +31,7 @@ flowchart TB
   SOMOP -- structured OMOP --> APP -- append --> OMOP
   OMOP --> TES
   OMOP --> UNI
+  UNI -- SDTM tables --> TES
 ```
 
 1. **NLP extraction.** Discharge notes, both free text and scanned PDF/DOCX documents run through
@@ -47,8 +48,8 @@ flowchart TB
 3. **Appending.** The OMOP Appender merges records from another OMOP database, such as the
    structured MIMIC-IV OMOP build, matching patients on `person_source_value`.
    See [Appending OMOP data](/omop-appender).
-4. **Analysis.** 5-Safes TES gives approved researchers federated query access to the combined
-   OMOP CDM. See [Federated analysis](/federated-analysis).
+4. **Analysis.** 5-Safes TES gives approved researchers federated query access to both the combined
+   OMOP CDM and the materialised CDISC SDTM schema. See [Federated analysis](/federated-analysis).
 5. **Clinical trial views.** Unison maps the OMOP CDM to CDISC SDTM, as virtual views or as
    materialised tables. See [CDISC SDTM virtualisation](/cdisc-sdtm).
 
@@ -70,7 +71,7 @@ _Click the diagram to zoom in._
 | `anthropometrics_bmi_medspacy` | OpenSearch index | Flow 3 | Flow 4 |
 | `omop_temp` (`note_nlp`, `note_nlp_relationship`, `note_nlp_relationship_part`) | PostgreSQL schema | Flows 4 and 5 | Python ETL |
 | OMOP CDM v5.4 | PostgreSQL | Carrot Transform output, Python ETL, OMOP Appender | 5-Safes TES, Unison |
-| SDTM schema (DM, AE, MH, PR, SC, BS, TS, LB, VS) | PostgreSQL schema | Unison agent | Pinnacle 21 validation, downstream users |
+| SDTM schema (DM, AE, MH, PR, SC, BS, TS, LB, VS) | PostgreSQL schema | Unison agent | 5-Safes TES, Pinnacle 21 validation, downstream users |
 
 <Callout type="info">
   `note_nlp_relationship` and `note_nlp_relationship_part` are TRExt extensions to OMOP. They

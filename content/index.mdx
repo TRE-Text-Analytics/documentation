@@ -25,9 +25,9 @@ Some of the richest health information sits in unstructured text such as dischar
 clinical letters and radiology reports, and Trusted Research Environments (TREs) rarely include it.
 TRExt adds a modular natural language processing (NLP) pipeline inside the TRE. The pipeline
 extracts clinical concepts from free text, links them to standard vocabularies such as SNOMED CT,
-and loads them into an **OMOP CDM v5.4** database alongside the structured data. Researchers at
-other institutions can then query that database through **5-Safes TES**, and patient-level data
-never leaves the TRE.
+and loads them into an **OMOP CDM v5.4** database alongside the structured data (with optional
+**CDISC SDTM** mapping via Unison). Researchers at other institutions can then query both schemas
+through **5-Safes TES**, and patient-level data never leaves the TRE.
 
 TRExt is a [DARE UK](https://dareuk.org.uk) Next-Gen Catalyst project. For background on the
 project, its partners and public involvement work, see the
@@ -62,7 +62,7 @@ Each stage has its own section. Work through them in this order for a first depl
   </a>
   <a className="trext-stage" href="federated-analysis">
     <strong>Federated analysis</strong>
-    <span>5-Safes TES lets approved researchers query the OMOP CDM remotely.</span>
+    <span>5-Safes TES lets approved researchers query the OMOP CDM and CDISC SDTM schemas remotely.</span>
   </a>
   <a className="trext-stage" href="cdisc-sdtm">
     <strong>CDISC SDTM</strong>

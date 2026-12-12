@@ -25,8 +25,9 @@ OMOP Appender to merge records from a second OMOP CDM database into the destinat
 
 ## OMOP Appender
 
-The [OMOP Appender](https://github.com/TRE-Text-Analytics/OMOP_Appender) is a Python tool that
-copies OMOP CDM records from one OMOP database into another, matching patients that both share.
+The [OMOP Appender](https://github.com/TRE-Text-Analytics/OMOP_Appender) is a containerised Python
+tool (which TRExt ran with Docker) that copies OMOP CDM records from one OMOP database into
+another, matching patients that both share.
 
 **How it matches patients.** The two databases assign different `person_id` values, so the Appender
 matches patients on `person_source_value`. This value must be the same patient identifier in both

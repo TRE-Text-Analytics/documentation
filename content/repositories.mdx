@@ -1,7 +1,9 @@
 ---
 title: Repositories & resources
-description: Source code repositories and external documentation used by the TRExt pipeline.
+description: Source code repositories, tested release versions, and external documentation used by the TRExt pipeline.
 ---
+
+import { Callout } from 'nextra/components'
 
 # Repositories & resources
 
@@ -16,19 +18,27 @@ description: Source code repositories and external documentation used by the TRE
 | [OMOP_TO_SDTM](https://github.com/TRE-Text-Analytics/OMOP_TO_SDTM) | OMOP → SDTM mapping configuration, XPT conversion script and Pinnacle 21 report |
 | [TRE-Text-Analytics on GitHub](https://github.com/TRE-Text-Analytics) | All TRExt repositories |
 
-## Third-party tools
+## Third-party tools & tested releases
 
-| Tool | Used for | Docs |
-| --- | --- | --- |
-| CogStack NiFi | NLP orchestration | [GitHub](https://github.com/CogStack/CogStack-NiFi) |
-| CogStack NLP (MedCAT) | Clinical concept recognition | [GitHub](https://github.com/CogStack/cogstack-nlp) |
-| WhiteRabbit | Source data scan reports | [GitHub](https://github.com/ohdsi/whiterabbit) |
-| Carrot | Mapping structured data to OMOP | [Documentation](https://carrot.ac.uk/documentation) · [GitHub](https://github.com/Health-Informatics-UoN/Carrot) |
-| OMOP CDM v5.4 | Target data model | [OHDSI release v5.4.3](https://github.com/OHDSI/CommonDataModel/releases/tag/v5.4.3) |
-| Athena | OMOP vocabularies | [athena.ohdsi.org](https://athena.ohdsi.org/vocabulary/list) |
-| dbt_mimic_omop | Structured MIMIC-IV to OMOP | [GitHub](https://github.com/CogStack/dbt_mimic_omop) |
-| 5-Safes TES | Federated analysis | [Documentation](https://docs.federated-analytics.ac.uk/introduction) · [GitHub](https://github.com/SwanseaUniversityMedical/5s-Tes) |
-| Unison | OMOP → CDISC SDTM | [hyperunison.com](https://hyperunison.com) |
+<Callout type="info">
+  The **Release tested** column records the versions TRExt was developed and validated with for
+  reproducibility. Newer releases should generally still be tried first unless a setup page notes
+  a specific compatibility requirement (such as NiFi custom processor versions).
+</Callout>
+
+| Tool | Used for | Release tested | Docs |
+| --- | --- | --- | --- |
+| CogStack NiFi | NLP orchestration | Apache NiFi `2.7.2` (`cogstacksystems/cogstack-nifi`) | [GitHub](https://github.com/CogStack/CogStack-NiFi) |
+| CogStack NLP (MedCAT) | Clinical concept recognition | Model pack `v2_SNOMED2025` | [GitHub](https://github.com/CogStack/cogstack-nlp) |
+| WhiteRabbit | Source data scan reports | — | [GitHub](https://github.com/ohdsi/whiterabbit) |
+| Carrot | Mapping structured data to OMOP | — | [Documentation](https://carrot.ac.uk/documentation) · [GitHub](https://github.com/Health-Informatics-UoN/Carrot) |
+| OMOP CDM | Target data model | `v5.4.3` | [OHDSI release v5.4.3](https://github.com/OHDSI/CommonDataModel/releases/tag/v5.4.3) |
+| Athena | OMOP vocabularies | 14 vocabularies ([list](/prerequisites#download-and-load-the-athena-vocabularies)) | [athena.ohdsi.org](https://athena.ohdsi.org/vocabulary/list) |
+| dbt_mimic_omop | Structured MIMIC-IV to OMOP (demo) | — | [GitHub](https://github.com/CogStack/dbt_mimic_omop) |
+| 5-Safes TES | Federated analysis | — | [Documentation](https://docs.federated-analytics.ac.uk/introduction) · [GitHub](https://github.com/SwanseaUniversityMedical/5s-Tes) |
+| Unison | OMOP → CDISC SDTM | `SDTMIG 3.4` · `MedDRA 29.0` | [hyperunison.com](https://hyperunison.com) |
+| Pinnacle 21 Community | SDTM regulatory validation | FDA engine `2405.2` | — |
+| MIMIC-IV (demo data) | Validation dataset | `MIMIC-IV v3.1` · `MIMIC-IV-Note v2.2` | [PhysioNet](https://physionet.org/content/mimiciv/3.1/) |
 
 ## Project
 

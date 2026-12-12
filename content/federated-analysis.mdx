@@ -1,6 +1,6 @@
 ---
 title: Federated analysis with 5-Safes TES
-description: Give approved researchers federated query access to the TRExt OMOP CDM using 5-Safes TES.
+description: Give approved researchers federated query access to the TRExt OMOP CDM and CDISC SDTM schemas using 5-Safes TES.
 ---
 
 import { Callout } from 'nextra/components'
@@ -8,9 +8,10 @@ import { Callout } from 'nextra/components'
 # Federated analysis with 5-Safes TES
 
 TRExt uses [5-Safes TES](https://docs.federated-analytics.ac.uk/introduction) to query the
-resulting OMOP CDM across institutions. TES stands for Task Execution Service: researchers submit
-analysis tasks, which run inside the TRE against the OMOP CDM. Only approved outputs leave through
-egress checks, and patient-level data stays in the TRE.
+resulting OMOP CDM and materialised CDISC SDTM schemas across institutions. TES stands for Task
+Execution Service: researchers submit analysis tasks, which run inside the TRE against the OMOP
+CDM or CDISC SDTM database. Only approved outputs leave through egress checks, and patient-level
+data stays in the TRE.
 
 ## Components
 
@@ -20,13 +21,14 @@ shows both:
 - **Submission layer**, outside the TRE: the user portal, authentication, the REST API (GA4GH TES)
   and the job router, which sends tasks to each TRE.
 - **TRE layer**, inside the TRE: fetches approved workflows, runs them with the TES executor
-  against the OMOP database, and handles egress review of the results.
+  against the OMOP CDM and CDISC SDTM databases, and handles egress review of the results.
 
 ## Installation
 
 Install 5-Safes TES by following the
 [official documentation](https://docs.federated-analytics.ac.uk/introduction). Point the TRE
-layer's executor at the OMOP CDM database you built in the earlier stages.
+layer's executor at the OMOP CDM database — and, if deployed, the materialised
+[CDISC SDTM](/cdisc-sdtm) schema — built in the earlier stages.
 
 <Callout type="info">
   TRExt installed 5-Safes TES by following the standard documentation linked above. Ask the
