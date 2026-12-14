@@ -3,6 +3,7 @@ title: Introduction
 description: Deploy the TRExt pipeline to turn clinical free text into standardised OMOP CDM data inside a Trusted Research Environment.
 ---
 
+import Link from 'next/link'
 import { Callout, Cards } from 'nextra/components'
 
 <div className="trext-hero">
@@ -14,8 +15,8 @@ import { Callout, Cards } from 'nextra/components'
     trial contexts. All of it runs inside your Trusted Research Environment.
   </p>
   <div className="trext-hero__actions">
-    <a className="trext-btn trext-btn--primary" href="prerequisites">Before you start</a>
-    <a className="trext-btn trext-btn--ghost" href="architecture">Pipeline architecture →</a>
+    <Link className="trext-btn trext-btn--primary" href="/prerequisites">Before you start</Link>
+    <Link className="trext-btn trext-btn--ghost" href="/architecture">Pipeline architecture →</Link>
   </div>
 </div>
 
@@ -44,30 +45,30 @@ project, its partners and public involvement work, see the
 Each stage has its own section. Work through them in this order for a first deployment.
 
 <div className="trext-stages">
-  <a className="trext-stage" href="nlp-pipeline">
+  <Link className="trext-stage" href="/nlp-pipeline">
     <strong>NLP extraction</strong>
     <span>CogStack NiFi, OCR, MedCAT and medspaCy load NLP output into OMOP note_nlp staging.</span>
-  </a>
-  <a className="trext-stage" href="etl/carrot">
+  </Link>
+  <Link className="trext-stage" href="/etl/carrot">
     <strong>Structured ETL</strong>
     <span>WhiteRabbit and Carrot map patient demographics to OMOP concepts.</span>
-  </a>
-  <a className="trext-stage" href="etl/python-etl">
+  </Link>
+  <Link className="trext-stage" href="/etl/python-etl">
     <strong>Note NLP ETL</strong>
     <span>The Python ETL moves SNOMED-coded NLP entities into the OMOP CDM.</span>
-  </a>
-  <a className="trext-stage" href="omop-appender">
+  </Link>
+  <Link className="trext-stage" href="/omop-appender">
     <strong>Append OMOP data</strong>
     <span>The OMOP Appender merges other OMOP sources on shared patient IDs.</span>
-  </a>
-  <a className="trext-stage" href="federated-analysis">
-    <strong>Federated analysis</strong>
-    <span>5-Safes TES lets approved researchers query the OMOP CDM and CDISC SDTM schemas remotely.</span>
-  </a>
-  <a className="trext-stage" href="cdisc-sdtm">
+  </Link>
+  <Link className="trext-stage" href="/cdisc-sdtm">
     <strong>CDISC SDTM</strong>
     <span>Unison maps OMOP to SDTM as virtual views or materialised tables.</span>
-  </a>
+  </Link>
+  <Link className="trext-stage" href="/federated-analysis">
+    <strong>Federated analysis</strong>
+    <span>5-Safes TES lets approved researchers query the OMOP CDM and CDISC SDTM schemas remotely.</span>
+  </Link>
 </div>
 
 ## Where to start

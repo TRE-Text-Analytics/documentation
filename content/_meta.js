@@ -5,7 +5,6 @@ export default {
   },
   architecture: 'Architecture',
   prerequisites: 'Before you start',
-  'quick-reference': 'Quick reference',
   '-- pipeline': {
     type: 'separator',
     title: 'Deploying the pipeline'
@@ -13,12 +12,13 @@ export default {
   'nlp-pipeline': 'NLP pipeline (CogStack NiFi)',
   etl: 'ETL to OMOP CDM',
   'omop-appender': 'Appending OMOP data',
-  'federated-analysis': 'Federated analysis',
   'cdisc-sdtm': 'CDISC SDTM virtualisation',
+  'federated-analysis': 'Federated analysis',
   '-- help': {
     type: 'separator',
     title: 'Help'
   },
+  'quick-reference': 'Quick reference',
   troubleshooting: 'Troubleshooting',
   repositories: 'Repositories & resources'
 }

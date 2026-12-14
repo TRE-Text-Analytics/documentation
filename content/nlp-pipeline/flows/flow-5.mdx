@@ -1,3 +1,8 @@
+---
+title: 'Flow 5: Load mental health mentions to OMOP'
+description: Processor-by-processor reference for Flow 5, which filters MedCAT annotations by cui_filter.txt and loads atomic mental health mentions into omop_temp.note_nlp.
+---
+
 # Flow 5: Load mental health mentions to OMOP
 
 This flow is the **atomic entity** path. It streams MedCAT annotations from OpenSearch and writes one `note_nlp` row per mental health mention, with no relationship rows. It keeps only the CUIs listed in `cui_filter.txt`. `note_nlp.note_id` is set to the annotation's `hadm_id`.

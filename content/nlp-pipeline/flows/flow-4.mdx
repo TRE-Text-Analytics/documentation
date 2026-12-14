@@ -1,3 +1,8 @@
+---
+title: 'Flow 4: Load anthropometrics to OMOP'
+description: Processor-by-processor reference for Flow 4, which loads compound weight and height measurements and atomic BMI and obesity rows into the omop_temp staging tables.
+---
+
 # Flow 4: Load anthropometrics to OMOP
 
 This flow is the **compound entity** path. It reads flow 3's index and writes weight, height, BMI and obesity rows into the OMOP staging tables. Each weight and height measurement is stored as a compound entity: concept, value and unit rows linked through the relationship tables. BMI and obesity mentions are stored as atomic rows.

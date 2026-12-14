@@ -20,17 +20,17 @@ flowchart TB
   STG[("omop_temp<br/>note_nlp staging")]
   CAR["<b>2a · Carrot</b><br/>WhiteRabbit → Mapper → Transform"]
   PY["<b>2b · Python ETL</b><br/>SNOMED-coded NLP entities"]
-  SOMOP[("OMOP CDM v5.3")]
+  SOMOP[("Structured OMOP CDM<br/>(optional; v5.3 in demo)")]
   OMOP[("OMOP CDM v5.4")]
   APP["<b>3 · OMOP Appender</b><br/>Appends structured OMOP data"]
-  TES["<b>4 · 5-Safes TES</b><br/>federated analysis"]
-  UNI["<b>5 · Unison</b><br/>CDISC SDTM views / tables"]
+  UNI["<b>4 · Unison</b><br/>CDISC SDTM views / tables"]
+  TES["<b>5 · 5-Safes TES</b><br/>federated analysis"]
 
   SRC --> NLP --> STG --> PY --> OMOP
   SRC -- demographics --> CAR --> OMOP
   SOMOP -- structured OMOP --> APP -- append --> OMOP
-  OMOP --> TES
   OMOP --> UNI
+  OMOP --> TES
   UNI -- SDTM tables --> TES
 ```
 
@@ -45,19 +45,22 @@ flowchart TB
      values to OMOP concepts. See [Carrot ETL](/etl/carrot).
    - **Yes:** NLP entities already carry SNOMED CT codes, so the Python ETL loads them straight
      into the OMOP CDM. See [Python ETL](/etl/python-etl).
-3. **Appending.** The OMOP Appender merges records from another OMOP database, such as the
-   structured MIMIC-IV OMOP build, matching patients on `person_source_value`.
+3. **Appending (optional).** The OMOP Appender merges records from another structured OMOP CDM
+   database (v5.3 or v5.4) into the v5.4 destination, matching patients on `person_source_value`.
+   In the TRExt demo, this is the structured MIMIC-IV OMOP CDM v5.3 build from `dbt_mimic_omop`.
    See [Appending OMOP data](/omop-appender).
-4. **Analysis.** 5-Safes TES gives approved researchers federated query access to both the combined
-   OMOP CDM and the materialised CDISC SDTM schema. See [Federated analysis](/federated-analysis).
-5. **Clinical trial views.** Unison maps the OMOP CDM to CDISC SDTM, as virtual views or as
-   materialised tables. See [CDISC SDTM virtualisation](/cdisc-sdtm).
+4. **Clinical trial views (optional).** Unison maps the OMOP CDM to CDISC SDTM, as virtual views or
+   as materialised tables. See [CDISC SDTM virtualisation](/cdisc-sdtm).
+5. **Federated analysis.** 5-Safes TES gives approved researchers federated query access to both the
+   combined OMOP CDM and, if deployed, the materialised CDISC SDTM schema. See
+   [Federated analysis](/federated-analysis).
 
 ## Data stores
 
 | Store | Technology | Written by | Read by |
 | --- | --- | --- | --- |
-| Source EHR DB (`mimic` database: `mimiciv_note.discharge`, `mimiciv_note.discharge_binary`) | PostgreSQL | Your source data load | NiFi flow 1, WhiteRabbit, OMOP Appender |
+| Source EHR DB (`mimic` database: clinical notes `mimiciv_note.discharge`, `mimiciv_note.discharge_binary`, and patient demographics) | PostgreSQL | Your source data load | NiFi flow 1, WhiteRabbit |
+| Structured OMOP CDM (optional; v5.3 from `dbt_mimic_omop` in the demo) | PostgreSQL | `dbt_mimic_omop` (demo) or existing EHR OMOP ETL | OMOP Appender |
 | `discharge_summaries` | OpenSearch index | Flow 1 | Flows 2 and 3 |
 | `trext_medcat_annotations` | OpenSearch index | Flow 2 | Flow 5 |
 | `anthropometrics_bmi_medspacy` | OpenSearch index | Flow 3 | Flow 4 |

@@ -7,12 +7,10 @@ import { Callout, Steps, Tabs } from 'nextra/components'
 
 # CDISC SDTM virtualisation
 
-## Overview
-
 To take the OMOP database beyond observational research and into clinical trial work, TRExt uses
 the [Unison](https://hyperunison.com) platform (Hyper Unison Ltd). Unison maps the unified OMOP CDM
-v5.4 database, which holds both the NLP-derived and the structured MIMIC-IV data, to the CDISC
-**Study Data Tabulation Model** (SDTM, SDTMIG 3.4). You can use the results in two forms:
+v5.4 database (holding both NLP-derived and structured clinical data) to the CDISC **Study Data
+Tabulation Model** (SDTM, SDTMIG 3.4). You can use the results in two forms:
 
 <Tabs items={['Virtual SDTM views', 'Materialised SDTM tables']}>
   <Tabs.Tab>
@@ -95,9 +93,9 @@ Community (FDA engine 2405.2, SDTMIG 3.4 configuration, MedDRA 29.0).
 
 </Steps>
 
-## Results
+## TRExt demo results (MIMIC-IV)
 
-The final SDTM schema contains nine domains:
+In the TRExt demonstration run on MIMIC-IV, the materialised SDTM schema produced nine domains:
 
 | Domain | OMOP source | Records |
 | --- | --- | ---: |
@@ -108,13 +106,13 @@ The final SDTM schema contains nine domains:
 | SC (Subject Characteristics) | `observation` | 1,548,037 |
 | BS (Biospecimen) | `specimen` | 1,015,257 |
 | TS (Trial Summary) | study-level parameters | 40 |
-| LB (Laboratory Test Results) | `measurement` | 0 (see [Limitations](#limitations)) |
-| VS (Vital Signs) | `measurement` | 0 (see [Limitations](#limitations)) |
+| LB (Laboratory Test Results) | `measurement` | 0 (see [Demo dataset limitations](#demo-dataset-limitations)) |
+| VS (Vital Signs) | `measurement` | 0 (see [Demo dataset limitations](#demo-dataset-limitations)) |
 
 ### Pinnacle 21 validation
 
-DM and TS were validated in full. Each of the other domains was validated on a sample of 10,000
-records.
+For the MIMIC-IV demo output, DM and TS were validated in full, and each of the other populated
+domains was validated on a sample of 10,000 records.
 
 - **No MedDRA or controlled terminology errors.**
 - **One rejection:** DD0101, raised because no `define.xml` was generated.
@@ -125,11 +123,13 @@ records.
   - no trial design, exposure or disposition domains
   - no causality or specimen unit information in OMOP
 
-## Limitations
+### Demo dataset limitations
+
+The following limitations apply to the MIMIC-IV demo run and may differ on your own EHR dataset:
 
 - MIMIC-IV is an observational dataset, so trial-specific variables and domains (ARM, EX, DS,
   Trial Design) can't be populated.
-- The source OMOP `drug_exposure` table is empty, so the EX and CM domains weren't generated.
-- In the source OMOP database, measurement records aren't coded to standard concepts
+- The demo OMOP `drug_exposure` table is empty, so the EX and CM domains weren't generated.
+- In the demo OMOP database, measurement records aren't coded to standard concepts
   (`measurement_concept_id = 0`). The LB and VS mappings are in place, but these domains stay
   empty until the measurements are coded.

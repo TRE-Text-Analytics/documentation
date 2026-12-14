@@ -1,3 +1,8 @@
+---
+title: 'Flow 1: Ingest discharge notes to OpenSearch'
+description: Processor-by-processor reference for Flow 1, which ingests binary PDF/DOCX notes via Tika OCR and free-text notes into the discharge_summaries OpenSearch index.
+---
+
 # Flow 1: Ingest discharge notes to OpenSearch
 
 This flow loads every discharge note into one OpenSearch index, `discharge_summaries`, from two sources: binary documents (PDF and DOCX) that go through the Tika OCR service, and the free-text notes copied as they are. Both write one document per `note_id` with the same fields, so flows reading the index don't need to know where a note came from.

@@ -12,16 +12,17 @@ OMOP Appender to merge records from a second OMOP CDM database into the destinat
 
 ## Structured OMOP data source
 
-- **In a production TRE:** Point the OMOP Appender at your own existing structured OMOP CDM v5.4
-  database. If you do not have a separate structured OMOP database to merge, you can skip this
-  stage and move straight to [Federated analysis](/federated-analysis) or
-  [CDISC SDTM virtualisation](/cdisc-sdtm).
-- **In the TRExt demo (MIMIC-IV):** Build the structured MIMIC-IV OMOP CDM from your downloaded
-  MIMIC-IV CSV files (see [Before you start](/prerequisites#required-for-the-trext-demo-only))
+- **In a production TRE:** Point the OMOP Appender at your own existing structured OMOP CDM
+  database (v5.3 or v5.4 — the Appender handles appending from v5.3 into a v5.4 target). If you do
+  not have a separate structured OMOP database to merge, you can skip this stage and move straight
+  to [CDISC SDTM virtualisation](/cdisc-sdtm) or [Federated analysis](/federated-analysis).
+- **In the TRExt demo (MIMIC-IV):** Build the structured MIMIC-IV OMOP CDM (v5.3) from your
+  downloaded MIMIC-IV CSV files (see [Before you start](/prerequisites#required-for-the-trext-demo-only))
   using [dbt_mimic_omop](https://github.com/CogStack/dbt_mimic_omop). Load the exact same Athena
   vocabulary files as in
   [Prepare the destination OMOP CDM database](/prerequisites#prepare-the-destination-omop-cdm-database)
-  so both databases share concept IDs.
+  so both databases share concept IDs. The Appender then merges those v5.3 records into your
+  destination OMOP CDM v5.4 database.
 
 ## OMOP Appender
 
@@ -57,6 +58,6 @@ Run the tool as described in the README, then check row counts in the target tab
 </Steps>
 
 <Callout type="info">
-  The appended OMOP CDM is the input to both [federated analysis](/federated-analysis) and the
-  [CDISC SDTM mapping](/cdisc-sdtm).
+  The appended OMOP CDM is the input to both [CDISC SDTM virtualisation](/cdisc-sdtm) and
+  [federated analysis](/federated-analysis).
 </Callout>
