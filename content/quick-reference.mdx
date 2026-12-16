@@ -21,7 +21,7 @@ each value.
 | JupyterLab (optional) | `http://<host>:8890` | — |
 | Label Studio (optional) | `http://<host>:8700` | — |
 
-*(For the demo logins and `_dev` names used in `cogstack_quick_start`, see [Quick start (sample data)](/nlp-pipeline/quick-start#demo-addresses-and-logins).)*
+*(For the demo logins used in `cogstack_quick_start`, see [Quick start (sample data)](/nlp-pipeline/quick-start#demo-addresses-and-logins).)*
 
 ## Data stores
 
@@ -60,8 +60,8 @@ each value.
 ## Useful commands
 
 ```bash
-# Count documents in an index
-curl -k -u admin:<password> https://elasticsearch-1:9200/discharge_summaries/_count
+# Count documents in an index (from the host)
+curl -k -u admin:<password> https://localhost:9200/discharge_summaries/_count
 
 # Follow the NiFi log
 docker exec cogstack-nifi tail -f /opt/nifi/nifi-current/logs/nifi-app.log

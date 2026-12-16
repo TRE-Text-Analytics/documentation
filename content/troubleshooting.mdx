@@ -25,14 +25,17 @@ processor twice. See [Versions must match](/nlp-pipeline/install-files#versions-
 
 The default `workstation` resource profile targets high-core servers (20 CPUs for NiFi and
 `APP_BULK_NPROC=56` for MedCAT, which forks multiple copies of the ~5.4 GB SNOMED CT model). On a
-16–32 GB RAM / 4+ CPU core machine, start the stack with the `small` profile instead:
+desktop machine (32 GB RAM / 8+ CPU cores), switch to the `desktop-32gb` profile before starting
+the stack:
 
 ```bash
 cd deploy
-make start-data-infra PROFILE=small
+make resource-profile PROFILE=desktop-32gb
+make start-data-infra
 ```
 
-See [Quick start (sample data)](/nlp-pipeline/quick-start).
+On a desktop, also lower Concurrent Tasks on `WeightBmiMedspacy` (e.g. to 2) and
+`CogStackPrepareRecordForNlp`. See [Quick start (sample data)](/nlp-pipeline/quick-start).
 
 ## Processors show yellow warnings after import
 

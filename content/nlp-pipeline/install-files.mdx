@@ -108,7 +108,7 @@ The Groovy scripts, CUI filter and Avro schema don't need a NiFi restart. Each i
 
 ## Cleaning up old dependency folders
 
-Every version bump leaves the previous dependency folder behind. To remove them, run `clean_old_extension_versions.sh` with all three processors in its `PROCESSORS` list. Use the class names, not the file names. The script finds each processor's file by its class name, so your file names don't matter:
+Every version bump leaves the previous dependency folder behind. To remove them, run [`deploy/clean_old_extension_versions.sh`](https://github.com/TRE-Text-Analytics/cogstack_quick_start/blob/main/deploy/clean_old_extension_versions.sh) from `cogstack_quick_start` (its default `PROCESSORS` list omits `MedcatNoteNlpLoader`, so include all three class names — not the file names). The script finds each processor's file by its class name, so your file names don't matter:
 
 ```bash
 PROCESSORS="WeightBmiMedspacy OmopNoteNlpLoader MedcatNoteNlpLoader"

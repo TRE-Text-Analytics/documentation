@@ -47,13 +47,13 @@ Log Error Responses is on, so rejected documents appear in `nifi-app.log` with O
 **`indexed_at`** is how flows 2 and 3 find new and replaced documents: their ConsumeElasticsearch reads documents with an `indexed_at` later than the last one it saw. Each write stamps the time again, including retries. OpenSearch maps the field as a date the first time it sees it. Documents written before this field existed have no `indexed_at`; reload them by clearing the state of both GenerateTableFetch processors. To check the field:
 
 ```bash
-curl -k -u admin:<password> "https://elasticsearch-1:9200/discharge_summaries/_count?q=NOT%20_exists_:indexed_at"   # should be 0
+curl -k -u admin:<password> "https://localhost:9200/discharge_summaries/_count?q=NOT%20_exists_:indexed_at"   # should be 0
 ```
 
 **One document per note.** A note in both tables is written twice with the same `note_id`, and the later write replaces the earlier one. The OCR branch is slower, so for notes in both tables the OCR version usually ends up in the index. To see which source a document came from, check for OCR fields:
 
 ```bash
-curl -k -u admin:<password> "https://elasticsearch-1:9200/discharge_summaries/_count?q=_exists_:processing_timestamp"
+curl -k -u admin:<password> "https://localhost:9200/discharge_summaries/_count?q=_exists_:processing_timestamp"
 ```
 
 **Before starting:**
@@ -71,7 +71,7 @@ curl -k -u admin:<password> "https://elasticsearch-1:9200/discharge_summaries/_c
 **Run:** start both subgroups. Check progress with:
 
 ```bash
-curl -k -u admin:<password> https://elasticsearch-1:9200/discharge_summaries/_count
+curl -k -u admin:<password> https://localhost:9200/discharge_summaries/_count
 ```
 
 **Rebuilding the binary documents.** After `generate_mimic_iv_binary_samples.ipynb` rewrites `discharge_binary`, stop **GenerateTableFetch - MIMIC Notes**, **View State → Clear State**, and start it again. The rows keep their `charttime`, so without clearing state the flow won't read them.

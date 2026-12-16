@@ -60,5 +60,5 @@ _InvokeHTTP properties in flow 2. Illustration, not a screenshot._
 **Run:** start the group. Expect very large queue counts after SplitJson, because it creates one FlowFile per annotation (back pressure is set at 200,000). To check annotations have the note fields:
 
 ```bash
-curl -k -u admin:<password> "https://elasticsearch-1:9200/trext_medcat_annotations/_search?size=1&q=_exists_:hadm_id&_source=annotation_id,note_id,hadm_id,cui&pretty"
+curl -k -u admin:<password> "https://localhost:9200/trext_medcat_annotations/_search?size=1&q=_exists_:hadm_id&_source=annotation_id,note_id,hadm_id,cui&pretty"
 ```

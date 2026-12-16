@@ -13,9 +13,6 @@ writes.
 <Callout type="info">
   **First-run Python dependency install.** The first time each custom Python processor starts, NiFi
   pip-installs its dependencies — this takes several minutes for `WeightBmiMedspacy` (medspaCy).
-  If you are running the [Quick start (sample data)](/nlp-pipeline/quick-start) stack, note that
-  its bundled flows write to `_dev` indexes (`trext_medcat_annotations_dev`,
-  `anthropometrics_bmi_medspacy_dev`) and `omop_temp_dev`.
 </Callout>
 
 <Steps>
@@ -26,7 +23,7 @@ Start both subgroups of [flow 1](/nlp-pipeline/flows/flow-1), and wait until
 `discharge_summaries` has data:
 
 ```bash
-curl -k -u admin:<password> https://elasticsearch-1:9200/discharge_summaries/_count
+curl -k -u admin:<password> https://localhost:9200/discharge_summaries/_count
 ```
 
 ### Test flows 2 and 3 on a few patients

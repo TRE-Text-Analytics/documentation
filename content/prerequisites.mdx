@@ -19,7 +19,7 @@ TRExt can be run in two ways:
 | --- | --- | --- |
 | **Purpose** | Testing, demos, and review on a single machine | Deploying inside a real Trusted Research Environment |
 | **Source clinical notes** | MIMIC-IV & MIMIC-IV-Note loaded into a local Postgres container | Your own EHR database and tables |
-| **CogStack NiFi setup** | Pre-configured stack with demo credentials, self-signed certs, and `_dev` targets ([Quick start](/nlp-pipeline/quick-start)) | Your own CogStack NiFi deployment with production credentials and certificates ([Deploy CogStack NiFi](/nlp-pipeline/deploy-cogstack)) |
+| **CogStack NiFi setup** | Pre-configured stack with demo credentials and self-signed certs ([Quick start](/nlp-pipeline/quick-start)) | Your own CogStack NiFi deployment with production credentials and certificates ([Deploy CogStack NiFi](/nlp-pipeline/deploy-cogstack)) |
 | **Structured OMOP data (optional)** | Built from MIMIC-IV CSVs using `dbt_mimic_omop` and merged with the [OMOP Appender](/omop-appender) | Your own existing structured OMOP CDM (or skip the Appender if not needed) |
 
 ## Licences, accounts, and data access
@@ -72,9 +72,10 @@ Plan your host environment to cover all stages you intend to run:
   ```
 
 - **CPU and memory:**
-  - **CogStack NiFi stack:** At least **16–32 GB RAM and 4+ CPU cores** for testing (using
-    `PROFILE=small` in `cogstack_quick_start`). Full-dataset or production throughput benefits from
-    a higher-core workstation or server.
+  - **CogStack NiFi stack:** At least **32 GB RAM and 8+ CPU cores** for desktop testing (using
+    `make resource-profile PROFILE=desktop-32gb` in `cogstack_quick_start`; minimum 16 GB RAM for
+    custom/lightweight setups). Full-dataset or production throughput benefits from a higher-core
+    workstation or server.
   - **Carrot (structured ETL):** At least **4 vCPUs and 16 GB RAM**, with an OCI-compliant
     container runtime (Docker, Podman, or Kubernetes).
 - **PostgreSQL 14+:** Needed for the source/staging database (`omop_temp`) and the destination OMOP
