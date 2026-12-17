@@ -36,25 +36,6 @@ const navbar = (
   </Navbar>
 )
 
-const footer = (
-  <Footer>
-    <div className="trext-footer">
-      <div>
-        <img src={logoLight.src} alt="TRExt" className="trext-footer__logo" />
-        <p>© {new Date().getFullYear()} TRExt Project. Funded by DARE UK / UKRI.</p>
-      </div>
-      <nav aria-label="Footer navigation">
-        <a href={`${SITE_URL}/index.html`}>Home</a>
-        <a href={`${SITE_URL}/research.html`}>Research</a>
-        <a href={`${SITE_URL}/team.html`}>Team</a>
-        <a href={`${SITE_URL}/contact.html`}>Contact Us</a>
-        <a href={ORG_URL} target="_blank" rel="noopener noreferrer">GitHub ↗</a>
-        <a href="https://dareuk.org.uk" target="_blank" rel="noopener noreferrer">DARE UK ↗</a>
-      </nav>
-    </div>
-  </Footer>
-)
-
 export default async function RootLayout({ children }) {
   return (
     <html lang="en" dir="ltr" suppressHydrationWarning>
@@ -69,7 +50,6 @@ export default async function RootLayout({ children }) {
       <body>
         <Layout
           navbar={navbar}
-          footer={footer}
           pageMap={await getPageMap()}
           docsRepositoryBase={`${DOCS_REPO}/tree/main`}
           feedback={{ content: 'Question? Give us feedback', link: `${DOCS_REPO}/issues/new` }}
